@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker from '../worker.js'
-import products from '../base.json' with {type:'json'}
+import products from '../base.js'
 import {existsSync,readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 const db=new Map(),admin=randomUUID()

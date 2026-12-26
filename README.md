@@ -22,7 +22,7 @@ Suggested address **https://dunamis-shop.pages.dev** subject to availability. Co
 
 ## Storage and transfer
 
-Cloudflare static assets serve public/ including the logo, storefront and WebP photos. worker.js serves catalog and admin routes. api.js handles the checkout and customer API. shared.js handles pricing and stock. Keep base.json aligned with the client catalog and preserve product indices.
+Cloudflare static assets serve public/ including the logo, storefront and WebP photos. worker.js serves catalog and admin routes. api.js handles the checkout and customer API. shared.js handles pricing and stock. Keep base.js aligned with the client catalog and preserve product indices.
 
 The BUCKET binding holds private R2 objects for catalog overrides, manual orders, settings, sales with reviews, and profile records. Keep bucket public access disabled. GitHub contains no live customer database. The migration tools require authorized access to both environments.
 

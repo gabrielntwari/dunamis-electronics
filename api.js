@@ -1,4 +1,4 @@
-import baseProducts from './base.json' with { type: 'json' }
+import baseProducts from './base.js'
 import {regions, stages, offer, reserved} from './shared.js'
 export async function shop(req,env){
 const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})

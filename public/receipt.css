@@ -1,0 +1,46 @@
+dialog:has(#invoice){width:min(730px,97%);padding:16px;max-height:94dvh}
+#invoice{clear:both}
+.receipt{background:#fff;color:#122344;font:14px/1.5 Arial,sans-serif;padding:4% 5%;border-top:5px solid #0851ed;letter-spacing:normal;overflow-wrap:anywhere;text-align:left;font-variant-numeric:tabular-nums}
+.rc-head,.rc-brand,.rc-title,.rc-pair,.rc-info{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.rc-head{border-bottom:1px solid #dbe4f4;padding-bottom:20px}
+.receipt .rc-brand img{width:72px;height:auto;padding:0;border-radius:0;background:none;object-fit:contain}
+.rc-brand{font-size:22px;line-height:1.15;font-weight:900;gap:8px}
+.rc-brand>div>div{font-size:12px;letter-spacing:2px;color:#0651ed}
+.rc-contact,.rc-date,.rc-options,.rc-note,.rc-foot{font-size:13px;color:#526581}
+.rc-contact{text-align:right}
+.rc-title{margin-top:24px;font-size:clamp(21px,4vw,32px);letter-spacing:-.04em;line-height:1.2}
+.rc-state{background:#fff3da;color:#814208;font-size:12px;font-weight:bold;letter-spacing:.05em;text-transform:uppercase;border:1px solid;border-radius:30px;padding:6px 13px}
+.rc-paid{color:#006748;background:#e1f8ef}
+.rc-date{margin-top:6px}
+.rc-info{align-items:start;background:#f2f6fc;border-radius:10px;padding:16px;margin:24px 0}
+.rc-info>div{width:48%}
+.rc-label{font-size:11px;color:#4d6483;text-transform:uppercase;letter-spacing:1px;font-weight:bold;margin-bottom:7px}
+.receipt table{width:100%;border-collapse:collapse;text-align:right}
+.receipt th,.receipt td{padding:13px 6px;border-bottom:1px solid #dce4f2;vertical-align:top}
+.receipt th{background:#102c60;color:white;font-size:12px;padding-block:9px}
+.receipt :is(th,td):first-child{text-align:left;width:45%;padding-left:10px}
+.receipt :is(th,td):last-child{padding-right:10px}
+.rc-sums{margin:16px 0 12px auto;width:min(100%,300px)}
+.rc-pair{padding:3px 0}
+.rc-total{font-size:17px;font-weight:bold;border-top:2px solid #1258ec;color:#073db4;background:#edf4ff;padding:10px 12px}
+.rc-total strong{font-size:1.2em}
+.rc-note{margin:24px 0;text-align:center}
+.rc-note strong{font-size:15px;color:#132f5d}
+.rc-foot{text-align:center;border-top:1px solid #dce4f2;padding-top:14px;color:#064bea}
+.rc-end,.receipt tr,.rc-info,.rc-head{break-inside:avoid}
+@media screen and (max-width:550px){
+ dialog:has(#invoice){padding:7px}
+ .receipt{padding:12px 8px;font-size:12px}
+ .rc-contact,.rc-date,.rc-options,.rc-label,.receipt th{font-size:10px}
+ .receipt .rc-brand img{width:42px}.rc-brand{font-size:16px}.rc-brand>div>div{font-size:9px;letter-spacing:1px}
+ .rc-info{padding:10px}.receipt td,.receipt th{padding:9px 3px}
+ .receipt :is(th,td):first-child{width:34%;padding-left:4px}
+ .receipt :is(th,td):last-child{padding-right:4px}
+ .rc-total{font-size:14px;padding:8px}.rc-state{padding:5px;font-size:10px}
+}
+@media print{
+ @page{margin:15mm}
+ .receipt{print-color-adjust:exact;-webkit-print-color-adjust:exact;padding:0 0 10px;font-size:11pt}
+ .rc-head{padding-top:20px}
+ body:has(#invoice),dialog[open]:has(#invoice){padding:0!important;margin:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border-radius:0}
+}

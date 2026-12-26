@@ -222,3 +222,15 @@ test('receipts keep IDs internal and distinguish estimates from payments',()=>{
  assert.match(html,/Payment receipt/)
  assert.match(render({...order,paid:false,status:'Pending'}),/Pro forma invoice/)
 })
+
+test('included VAT splits the discounted total without increasing the amount due',()=>{
+ const render=new Function(readFileSync('public/receipt.js','utf8')+'\nreturn receiptMarkup')()
+ const order={date:'2026-12-26',status:'Delivered',paid:true,lines:[{title:'Phone',qty:1,price:120000}],subtotal:120000,discount:5000,fee:3000,total:118000}
+ const html=render(order)
+ assert.match(html,/Total excluding VAT<\/div><strong>100,000</)
+ assert.match(html,/VAT \(18%\)<\/div><strong>18,000</)
+ assert.match(html,/Total paid incl. VAT<\/div><strong>118,000 RWF/)
+ const rounded=render({...order,fee:3001,total:118001})
+ assert.match(rounded,/100,001</)
+ assert.match(rounded,/18,000</)
+})

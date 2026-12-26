@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "dunamis-electronics",
+  "name": "dunamis-shop",
   "compatibility_date": "2025-10-01",
   "r2_buckets": [
     {

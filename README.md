@@ -12,9 +12,9 @@ Use main, repository root, Worker name dunamis, and deploy command npx wrangler 
 
 ## Optional Cloudflare Pages
 
-Suggested address **https://dunamis-electronics.pages.dev** subject to availability. Connect this repository through Workers & Pages → Create application → Pages → Import an existing Git repository.
+Suggested address **https://dunamis-shop.pages.dev** subject to availability. Connect this repository through Workers & Pages → Create application → Pages → Import an existing Git repository.
 
-- Project name **dunamis-electronics**, production branch **main**, framework **None**.
+- Project name **dunamis-shop**, production branch **main**, framework **None**.
 - Set root directory **pages**, output directory **public**, build command **node ../scripts/pages.mjs**, and NODE_VERSION **24**.
 - Enable R2 and create the private bucket **dunamis-electronics-store** before deploying. Production uses the BUCKET binding in wrangler.jsonc. Disable preview deployments unless you supply separate test storage. Never share production secrets with previews.
 - Set **STORE_KEY** as an encrypted production secret in Pages settings, then redeploy. Do not place it in Git. GitHub Actions only runs verification. Cloudflare Pages handles production releases directly from GitHub.

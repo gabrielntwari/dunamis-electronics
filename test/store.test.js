@@ -254,3 +254,12 @@ test('only admins can remove a sale, restoring stock once and retaining an audit
  assert.equal((await (await request('shop',{op:'public'})).json()).held['0:']||0,0)
  assert.equal(JSON.parse(db.get('sales'))[0].voided.paid,true)
 })
+
+test('pickup subtotal excludes included VAT without duplicating the net total',()=>{
+ const render=new Function(readFileSync('public/receipt.js','utf8')+'\nreturn receiptMarkup')()
+ const html=render({date:'2026-12-26',region:'Pickup',paid:true,status:'Delivered',lines:[{title:'HomePod mini',qty:1,price:138600}],subtotal:138600,total:138600,discount:0,fee:0})
+ assert.match(html,/Subtotal excluding VAT<\/div><strong>117,458</)
+ assert.match(html,/VAT \(18%\)<\/div><strong>21,142</)
+ assert.match(html,/138,600 RWF/)
+ assert.doesNotMatch(html,/Total excluding VAT|Delivery/)
+})

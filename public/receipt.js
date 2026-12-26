@@ -32,7 +32,11 @@ function receiptMarkup(order){
  const address=pickup?'Store pickup':[o.region,o.district,o.address].filter(v=>v&&v!=='undefined').join(', ')
  // Extract VAT once after discounts and delivery. Round once to whole RWF.
  const vatRate=18
- const vat=Math.round(o.total*vatRate/(100+vatRate))
+ const net=gross=>Math.round(gross*100/(100+vatRate))
+ const vat=o.total-net(o.total)
+ // Differences of rounded running totals keep all printed rows balanced.
+ const itemsNet=net(o.subtotal)
+ const discountedNet=net(o.subtotal-(o.discount||0))
  const units=o.lines.reduce((n,l)=>n+l.qty,0)
  const rows=o.lines.map(l=>{
   const options=Object.entries(l.v||{}).filter(([,v])=>v).map(([k,v])=>safe(k)+' '+safe(v)).join(' · ')
@@ -47,8 +51,11 @@ function receiptMarkup(order){
  <div><div class="rc-label">${pickup?'Collection':'Delivery'}</div><strong>${safe(address)}</strong><div>${safe(o.status)}</div></div></div>
  <div class="rc-pair rc-label"><div>Items · ${amount(units)} ${units===1?'unit':'units'}</div><div>RWF · VAT included</div></div>
  <table><thead><tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
- <div class="rc-end"><div class="rc-sums">${line('Subtotal',amount(o.subtotal))}${o.discount?line('Discount','−'+amount(o.discount)):''}${line('Delivery',o.fee==null?'To be confirmed':amount(o.fee))}
- ${line('Total excluding VAT',amount(o.total-vat))}
+ <div class="rc-end"><div class="rc-sums">
+ ${line('Subtotal excluding VAT',amount(itemsNet))}
+ ${o.discount?line('Discount excl. VAT','−'+amount(itemsNet-discountedNet)):''}
+ ${o.fee==null?line('Delivery','To be confirmed'):o.fee?line('Delivery excl. VAT',amount(net(o.total)-discountedNet)):''}
+ ${o.discount||o.fee?line('Total excluding VAT',amount(net(o.total))):''}
  ${line('VAT ('+vatRate+'%)',amount(vat))}</div>
  <div class="rc-total">${line((cancelled?'Order value':paid?'Total paid':quote?'Estimated total':'Amount due')+' incl. VAT',amount(o.total)+' RWF')}</div>
  <div class="rc-note"><strong>${cancelled?'This order was cancelled.':paid?'Thank you for shopping with Dunamis!':quote?'Please wait for confirmation before paying.':'Payment via MTN MoMo'}</strong>

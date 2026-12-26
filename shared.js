@@ -18,4 +18,4 @@ function reserved(orders){
  return held
 }
 
-export {regions, stages, offer, reserved}
+export {regions, stages, variants, offer, reserved}

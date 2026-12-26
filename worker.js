@@ -23,7 +23,13 @@ if(path==='shop')return shop(req,env)
 if(path==='catalog'||path==='orders'){
  const store=env.BUCKET
  const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
- if(path==='catalog'&&req.method==='GET')return reply(await (await store.get('catalog'))?.json()||{})
+ if(path==='catalog'&&req.method==='GET'){
+  const row=await store.get(path),items=await row?.json()||{}
+  delete items._receipts
+  const res=reply(items)
+  res.headers.set('X-Catalog-Version',row?.etag||'empty')
+  return res
+ }
  const login = path==='catalog' && req.method==='POST'
  if(login && !storeKey(env))return reply({error:'ADMIN_NOT_CONFIGURED'},503)
  if(!isAdmin(req,env))return reply(login?{error:'KEY_MISMATCH'}:{},403)
@@ -32,7 +38,14 @@ if(path==='catalog'||path==='orders'){
  if(req.method!=='PUT')return reply({},405)
  const data=await req.json()
  if(JSON.stringify(data).length>500000)return reply({},413)
- await store.put(path,JSON.stringify(data))
+ if(path==='catalog'){
+  const row=await store.get(path)
+  if(row&&req.headers.get('X-Catalog-Version')!==row.etag)return reply({},409)
+  const previous=await row?.json()
+  delete data._receipts
+  if(previous?._receipts)data._receipts=previous._receipts
+  if(!await store.put(path,JSON.stringify(data),{onlyIf:row?{etagMatches:row.etag}:{etagDoesNotMatch:'*'}}))return reply({},409)
+ }else await store.put(path,JSON.stringify(data))
  return reply({})
 }
 

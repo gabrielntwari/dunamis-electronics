@@ -1,6 +1,6 @@
 import {isAdmin} from './auth.js'
 import baseProducts from './base.js'
-import {regions, stages, offer, reserved} from './shared.js'
+import {regions, stages, variants, offer, reserved} from './shared.js'
 export async function shop(req,env){
 const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
 const fail=msg=>reply({error:msg},400)
@@ -17,7 +17,54 @@ const save=async()=>await db.put('sales',JSON.stringify(orders),{onlyIf:record?{
 const conflict=()=>fail('Orders changed. Refresh and try again.')
 if(op==='public')return reply({fees:settings.fees,held:reserved(orders),reviews:orders.flatMap(o=>Object.entries(o.reviews||{}).map(([i,r])=>({i,...r})))})
 if(op==='mine'&&who)return reply({orders:orders.filter(o=>o.owner===who),profile:await get('profile/'+who)||{}})
-if(op==='profile'&&who){await put('profile/'+who,{address:String(b.address||'').slice(0,200),likes:(b.likes||[]).filter(Number.isInteger).slice(0,500)});return reply({})}
+if(['register','signin'].includes(op)&&who){
+ const email=String(b.email).trim().toLowerCase()
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>200||!/^([\da-f]{64})$/.test(b.secret))return fail('Check your email and password.')
+ const enc=new TextEncoder(),sub=crypto.subtle
+ const path='login/'+Array.from(new Uint8Array(await sub.digest('SHA-256',enc.encode(email)))).join('-')
+ const row=await db.get(path),old=await row?.json()
+ const material=await sub.importKey('raw',enc.encode(b.secret),'PBKDF2',false,['deriveKey'])
+ const key=await sub.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(email),iterations:100000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ if(op==='signin'){
+  try{
+   const plain=await sub.decrypt({name:'AES-GCM',iv:new Uint8Array(old.iv)},key,new Uint8Array(old.cipher))
+   return reply({token:new TextDecoder().decode(plain)})
+  }catch{return fail('Incorrect email or password.')}
+ }
+ if(old&&old.owner!==who)return fail('Email in use. Sign in or restore your original key.')
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await sub.encrypt({name:'AES-GCM',iv},key,enc.encode(token))
+ if(!await db.put(path,JSON.stringify({owner:who,iv:[...iv],cipher:[...new Uint8Array(cipher)]}),{onlyIf:row?{etagMatches:row.etag}:{etagDoesNotMatch:'*'}}))return fail('Please retry.')
+ return reply({})
+}
+if(op==='profile'&&who){
+ const photo=String(b.photo||'')
+ if(photo&&!/^data:image\/webp;base64,[a-zA-Z0-9+/=]{1,15500}$/.test(photo))return fail('Choose a smaller profile photo.')
+ await put('profile/'+who,{photo,name:String(b.name||'').slice(0,80),phone:String(b.phone||'').slice(0,16),addresses:(b.addresses||[]).slice(0,5).map(a=>String(a).slice(0,180)),address:String(b.address||'').slice(0,180),likes:(b.likes||[]).filter(Number.isInteger).slice(0,500)})
+ return reply({})
+}
+if(admin&&['purchase','inventory'].includes(op)){
+ const record=await db.get('catalog'),items=await record?.json()||{}
+ const ledger=items._receipts||[]
+ if(op==='inventory')return reply({ledger,orders})
+ const {i,sku,qty,cost,supplier,ref}=b
+ if(!Number.isInteger(i)||!Number.isSafeInteger(qty)||qty<1||qty>100000||!Number.isSafeInteger(cost)||cost<0||cost>1e10||typeof supplier!=='string'||supplier.length>100||!/^[-\da-f]{36}$/.test(ref))return fail('Check purchase details.')
+ if(ledger.some(t=>t.ref===ref))return reply({})
+ const a=items[i]
+ if(!a||!Number.isInteger(a.stock))return fail('Save an opening count in Edit product first.')
+ const vs=variants(a)
+ if(vs.length){
+  const j=vs.findIndex(t=>t.sku===sku)
+  if(j<0)return fail('Select a current variant.')
+  const lines=a.variants.split('\n').filter(s=>s.trim()),parts=lines[j].split('|')
+  parts[4]=vs[j].stock+qty
+  lines[j]=parts.join('|')
+  a.variants=lines.join('\n')
+ }else if(sku!=='')return fail('Check product options.')
+ a.stock+=qty
+ items._receipts=[{ref,i,title:a.title,sku,qty,cost,supplier,date:new Date().toISOString()},...ledger]
+ return await db.put('catalog',JSON.stringify(items),{onlyIf:{etagMatches:record.etag}})?reply({}):conflict()
+}
 if(op==='review'&&who){
  let o=orders.find(o=>o.id===id&&o.owner===who&&o.status==='Delivered')
  if(!o||!o.lines.some(l=>l.i===b.i)||![1,2,3,4,5].includes(b.rating))return fail('Delivered purchases only')
@@ -39,6 +86,18 @@ function enough(lines,other){
  const k=l.i+':'+l.sku;held[k]=(held[k]||0)+l.qty
  if(opt.stock!=null&&held[k]>opt.stock)return false
  }return true
+}
+if(op==='counter'&&admin){
+ const {i,qty,sku,cost,ref}=b,a=catalog[i]
+ if(!Number.isInteger(i)||!Number.isInteger(a?.stock)||!Number.isInteger(qty)||qty<1||qty>100000||!Number.isInteger(cost)||cost<1||cost>1e10||!/^[-a-f0-9]{36}$/.test(ref))return fail('Check sale details.')
+ if(orders.some(o=>o.id===ref))return reply({})
+ const t=variants(a).find(v=>v.sku===sku)
+ const v=t?{Color:t.color,RAM:t.r,Storage:t.s}:{}
+ const lines=[{i,qty,sku,v,title:a.title,price:cost}]
+ if(!enough(lines,orders))return fail('Insufficient stock. Check variant and quantity.')
+ const total=qty*cost
+ orders.unshift({id:ref,date:new Date().toISOString(),name:'Walk-in sale',phone:'',region:'Pickup',status:'Delivered',paid:true,total,subtotal:total,fee:0,discount:0,lines})
+ return await save()?reply({}):conflict()
 }
 if(op==='status'&&admin){
  const o=orders.find(o=>o.id===id)

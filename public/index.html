@@ -26,6 +26,10 @@ details{padding:14px 0;border-bottom:1px solid #829abc50;line-height:1.55;overfl
 #editor .black{position:sticky;bottom:0;background:#004be0;color:white}
 .units{font-size:13px;font-weight:700;margin:8px 0;color:#076648}.dark .units{color:#82eac2}
 #more[hidden]{display:none}
+.tools,.metrics{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tools{align-items:center}
+.tools button{padding:9px 12px;border-radius:18px;background:#eaf1ff;color:#05338c;font-size:13px;font-weight:600}
+.tools button:disabled{opacity:.45}.metrics b{flex:1 1 38%;padding:14px;border-radius:14px;background:#0a399b;color:white;font-size:17px;overflow-wrap:anywhere}.metrics small{display:block;color:#d9e9ff;font-size:12px;margin-top:6px;font-weight:400}
+#stockRows p{font-size:13px;margin:6px 0}#stockRows .tools{margin:6px 0}
 </style>
 <header><a class="identity" href="./"><img src="/logo.svg" alt=""><div>DUNAMIS<small>ELECTRONICS</small></div></a><label id=search><input type=search id=q placeholder="Search products..." aria-label="Search products"></label><nav><select id=lang aria-label="Language"><option>EN</option><option>RW</option><option>FR</option></select><button id=theme aria-label="Dark mode">◐</button><button id=me aria-label="Account" onclick="account()"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Account</button><button id=fav aria-label="Wishlist"></button><button id=bag></button></nav></header>
 <section><img id=hero alt=""><small>SUCCESS LOVE SPEED</small><h1 id=nameLine></h1><p id=desc></p><button class=black onclick="detail(slides[slide])">Shop now　↗</button><div class=dots id=dots></div><div class=arrows><button onclick="show(slide+2)" aria-label=Previous>←</button><button onclick="show(slide+1)" aria-label=Next>→</button></div></section>
@@ -222,7 +226,7 @@ function basket(review=false){
  let total=money(rows.reduce((a,r)=>a+r.cost,0)),msg=encodeURIComponent('Hello DUNAMIS ELECTRONICS, please confirm stock, delivery and price.\n'+rows.map(r=>r.qty+' × '+r.title+' — '+r.info).join('\n')+'\nEstimated total '+total)
  popup('<h2>'+(review?'MoMo checkout':'Your cart')+'</h2>'+(rows.length?rows.map((r,j)=>`<div class=item><strong>${esc(r.title)}</strong><div class=spec>${esc(r.info)||'Select options before checkout'}</div><div class=row>${review?'× '+r.qty:`<div><button onclick="change(${j},-1)">−</button> ${r.qty} <button onclick="change(${j},1)">+</button></div><button onclick="editLine(${j})">Edit</button>`}<b>${money(r.cost)}</b></div></div>`).join('')+'<div class=row>Estimated total <b>'+total+'</b></div>'+(review?`<button id=placeOrder class=black>Delivery &amp; order request →</button><p>Or ask the shop to confirm the price first.</p><a href="sms:+250782273334?body=${msg}">Request confirmation by SMS ↗</a><a target="_blank" rel="noreferrer" href="https://wa.me/250782273334?text=${msg}">WhatsApp ↗</a><p>After confirmation, send the agreed amount via MTN MoMo to <b>0782273334</b>. Check the recipient name first. Payment is verified manually.</p><button class=black onclick="basket()">Back to cart</button>`:'<button class=black onclick="basket(true)">Checkout</button>'):'Your cart is empty.'));modal.scrollTop=0;if(review&&rows.length)document.getElementById('placeOrder').onclick=()=>checkout(rows)}
 const ram={"123": 6, "133": 8, "infinix-smart-8-plus": 4, "infinix-smart-8-pro": 8, "infinix-smart-8-india": 4, "infinix-smart-8-hd": 4, "infinix-hot-40-pro": 12, "infinix-hot-40": 8, "infinix-hot-40i": 8, "infinix-smart8": 4, "infinix-zero-30-4g": 8, "infinix-zero30-5g": 12, "infinix-gt10-pro-5g": 8, "infinix-hot-30-5g": 8, "infinix-x6710-note-30-vip": 12, "infinix-hot-30-play-nfc": 8, "infinix-note-30-pro": 8, "infinix-note30-4g": 8, "infinix-note-30-5g": 8, "infinix-note-30i": 8, "infinix-smart7-hd": 2, "infinix-hot-30i": 8, "infinix-hot-30": 8, "infinix-smart-7-india": 4, "infinix-smart-7": 4, "infinix-zero-5g-2023-turbo": 8, "infinix-hot20-play": 4, "infinix-hot20s": 8, "infinix-hot20-4g": 8, "infinix-note12-pro-4g": 8, "infinix-zero-ultra": 8, "infinix-hot20-5g": 4, "infinix-hot20i": 6, "infinix-zero20-": 8, "infinix-note12i-2022": 6, "infinix-hot12-pro": 8, "infinix-smart-6-plus": 3, "infinix-note12-pro-5g": 8, "infinix-note12-5g": 6, "infinix-hot-11s-nfc": 6, "infinix-hot12-play": 6, "infinix-note12-vip": 8, "infinix-note12-g96": 8, "infinix-note12i": 4, "infinix-note12": 6, "infinix-hot12": 6, "infinix-smart-6-hd": 3, "infinix-hot-11-2022": 4, "infinix-hot-12i": 4, "samsung-galaxy-f17-5g": 8, "samsung-galaxy-tab-s12-ultra": 16, "samsung-galaxy-tab-s12-plus": 12, "samsung-galaxy-f08-": 4, "samsung-galaxy-m08": 4, "samsung-galaxy-a18-4g": 8, "samsung-galaxy-a08": 6, "samsung-galaxy-a07": 8, "samsung-samsung-galaxy-s26-fe": 8, "samsung-galaxy-f70-pro": 8, "samsung-galaxy-z-fold8-ultra-r1": 16, "samsung-galaxy-z-fold8": 16, "samsung-galaxy-z-flip8": 12, "samsung-galaxy-watch-ultra2": 2, "samsung-galaxy-watch9-": 2, "samsung-galaxy-m47": 8, "samsung-galaxy-a27": 8, "samsung-galaxy-a57": 12, "samsung-galaxy-a37": 12, "samsung-galaxy-m17e": 6, "samsung-galaxy-s26-ultra-new": 16, "samsung-galaxy-s26-plus": 12, "samsung-galaxy-s26": 12, "samsung-galaxy-f70e": 6, "samsung-galaxy-a07-5g": 6, "samsung-galaxy-z-trifold-": 16, "samsung-galaxy-a17": 8, "samsung-galaxy-f07": 4, "samsung-galaxy-m07": 4, "samsung-galaxy-tab-a11-plus": 8, "samsung-galaxy-tab-a11": 8, "samsung-galaxy-s25-fe": 8, "samsung-galaxy-tab-s11-ultra": 16, "samsung-galaxy-tab-s11": 12, "samsung-galaxy-tab-s10-lite": 8, "samsung-galaxy-a17-5g": 8, "samsung-galaxy-f36": 8, "samsung-galaxy-z-fold7": 16, "samsung-galaxy-z-flip7": 12, "samsung-galaxy-z-flip7-fe-": 8, "samsung-galaxy-watch8-classic": 2, "samsung-galaxy-watch8": 2, "samsung-galaxy-m36": 8, "samsung-galaxy-s25-edge": 12, "samsung-galaxy-f56-5g": 8, "samsung-galaxy-m56-5g": 8, "samsung-galaxy-xcover7-pro-1": 8, "tecno-spark-50s-5g": 8, "tecno-spark-50c": 4, "tecno-camon-slim": 8, "tecno-camon-slim-5g": 8, "tecno-spark-go3-pro": 4, "tecno-pova8-pro": 12, "tecno-spark-50-pro": 8, "tecno-pova8-5g": 8, "tecno-pop-x-5g": 6, "tecno-pop-x-4g": 4, "tecno-megapad2": 8, "tecno-spark50-4g-1": 8, "tecno-spark50": 8, "tecno-camon-50-ultra": 12, "tecno-camon-50-pro": 12, "tecno-camon-50-pro-4g": 12, "tecno-camon-50-4g": 8, "tecno-pova-curve2-5g": 12, "tecno-spark-go3": 4, "tecno-megapad-se": 8, "tecno-megapad-pro": 8, "tecno-pova-slim": 8, "tecno-spark-slim": 8, "tecno-spark-40-5g": 8, "tecno-spark-go-5g": 8, "tecno-spark-40c": 8, "tecno-pova7-pro": 12, "tecno-pova7-5g": 8, "techno-spark-40-pro-plus": 8, "techno-spark-40-pro": 8, "techno-spark-40-4g": 8, "tecno-pova7-ultra": 12, "tecno-pova7": 8, "tecno-spark-go2": 4, "tecno-pova-curve-5g": 8, "tecno-camon-40-premier": 12, "tecno-camon-40-pro-5g": 12, "tecno-camon-40-pro-4g": 8, "tecno-camon-40-4g": 12, "tecno-spark-go1": 3, "tecno-megapad-11": 8, "tecno-pop9-4g": 4, "tecno-pad-r": 4, "tecno-camon-30s": 8, "tecno-spark-30c-5g": 8, "tecno-spark-30-5g": 8, "tecno-pop9-5g": 4, "tecno-spark-30-pro": 8, "tecno-spark-30": 8, "motorola-edge-70-neo": 8, "motorola-moto-g47-power": 4, "motorola-signature-27-new": 16, "motorola-edge-70-plus": 8, "motorola-moto-ultra-watch": 2, "motorola-moto-pad-70": 8, "motorola-moto-g-max": 6, "motorola-moto-pad-70-groove": 8, "motorola-edge-70-max": 12, "motorola-moto-g77-power": 8, "motorola-moto-pad-70-pro-wi-fi": 8, "motorola-edge-2026": 8, "motorola-edge-70-pro-plus": 12, "motorola-g87": 12, "motorola-g47": 8, "motorola-moto-g37-power": 8, "motorola-moto-g37": 4, "motorola-razr-ultra-2026": 16, "motorola-razr-plus-2026": 12, "motorola-razr-2026": 8, "motorola-edge-70-pro-": 12, "motorola-moto-pad-2026-": 8, "motorola-moto-g-stylus-5g-2026-2": 8, "motorola-edge-70-fusion-plus": 12, "motorola-edge-70-fusion": 12, "motorola-moto-g77": 12, "motorola-moto-g67": 8, "motorola-moto-g17-power": 8, "motorola-moto-g17": 4, "motorola-razr-fold": 16, "motorola-signature": 16, "motorola-moto-g-power-2026": 8, "motorola-moto-g57-power-": 12, "motorola-moto-g57": 8, "motorola-moto-g-2026": 4, "motorola-moto-g-play-2026": 4, "motorola-moto-g100-cn": 12, "motorola-edge-70-5g": 12, "motorola-moto-g100s": 8, "_motorola-moto-pad-60-lite": 4, "motorola-moto-pad-60-neo": 8, "motorola-edge-60-neo": 12, "motorola-moto-g06-power": 8, "apple-ipad-pro-129-2017": 4, "apple-ipad-pro-105-2017": 4, "apple-ipad-97-2017": 2, "apple-iphone-7-plus-r2": 3, "apple-iphone-7r4": 2, "apple-ipad-pro-97": 2, "apple-iphone-5se-ofic": 2, "apple-iphone-6s-plus": 2, "apple-iphone-6s1": 2, "apple-ipad-pro-": 4, "ipad-mini-41": 2, "apple-ipad-air-2-new": 2, "apple-iphone-duo-fold": 12, "apple-iphone18-pro-max": 12, "apple-iphone18-pro": 12, "ipad-mini-a20-pro": 12, "apple-iphone-17e": 8, "apple-ipad-air-13-2025": 8, "apple-ipad-air-11-2025": 8, "apple-ipad-pro-13-2024": 16, "apple-ipad-pro-11-2024": 16, "apple-iphone-17-pro-max": 12, "apple-iphone-17-pro": 12, "apple-iphone-air": 12, "apple-iphone-17": 8, "apple-ipad-11-inch-2025": 6, "apple-iphone-16e": 8, "apple-ipad-mini-2024": 8, "apple-iphone-16-pro-max": 8, "apple-iphone-16-pro": 8, "apple-iphone-16-plus": 8, "apple-iphone-16": 8, "apple-ipad-air-13-2024": 8, "apple-ipad-air-11-2024": 8, "apple-iphone-15-pro-max": 8, "apple-iphone-15-pro": 8, "apple-iphone-15-plus-": 6, "apple-iphone-15": 6, "apple-ipad-pro-129-2022": 16, "apple-ipad-pro-11-2022": 16, "apple-ipad-10-2022": 4, "apple-iphone-14-pro-max-": 6, "apple-iphone-14-pro": 6, "apple-iphone-14-plus": 6, "apple-iphone-14": 6, "huawei-mate-x8": 16, "huawei-mate-90-air": 12, "huawei-pura-x-max": 16, "huawei-osta-o1-pro": 16, "huawei-pura-90-plus-": 12, "huawei-enjoy-100-pro-max": 8, "huawei-enjoy-100-pro": 6, "huawei-enjoy-100": 6, "huawei-mate-90-rs-ultimate": 16, "huawei-mate-90-pro-max": 16, "huawei-mate-90-pro": 16, "huawei-mate-90": 12, "huawei-matepad-air-z-enjoy": 12, "huawei-matepad-air-z": 12, "huawei-mate-xt2-ultimate": 16, "huawei-pura-x-view": 12, "huawei-nova16-pro-": 12, "huawei-nova16-": 12, "huawei-matepad-pro-12-2026": 16, "huawei-nova16-fe": 8, "huawei-pura-90s-pro-max": 12, "huawei-pura-90s-pro": 12, "huawei-matepad-air-2026": 12, "huawei-nova16-ultra": 12, "huawei-nova16z": 12, "huawei-nova-y74": 8, "huawei-matepad-pro-max": 20, "huawei-nova-15-max": 8, "huawei-pura90-pro-max-new": 16, "huawei-pura90-pro": 16, "huawei-pura90-new": 16, "huawei-enjoy-90-pro-max": 8, "huawei_enjoy_90m_plus": 8, "huawei-enjoy-90-plus": 8, "huawei-enjoy-90": 8, "huawei-mate-80-pro-max-wind": 16, "huawei-nova15-ultra": 12, "apple-iphone-se-2022": 4, "apple-ipad-air-2022-new": 8, "apple-iphone-13-pro-max": 6, "apple-iphone-13-pro": 6, "apple-iphone-13": 4, "apple-iphone-13-mini": 4, "apple-ipad-mini-2021": 4, "apple-ipad-102-2021-": 3, "apple-ipad-pro-129-2021": 16, "apple-ipad-pro-11-2021": 16, "apple-iphone-12-pro-max-": 6, "apple-iphone-12-pro--": 6, "apple-iphone-12": 4, "apple-iphone-12-mini": 4, "apple-ipad-air4-2020": 4, "apple-ipad8-102-inches-2020": 3, "apple-iphone-se-2020": 3, "apple-ipad-pro-12-2020": 6, "apple-ipad-pro-11-2020": 6, "apple-iphone-11-pro": 4, "apple-iphone-11-pro-max-": 4, "apple-iphone-11": 4, "apple-ipad7-102-inches": 3, "apple-ipad-air3-2019": 3, "apple-ipad-mini-2019": 3, "apple-ipad-pro-129-2018": 6, "apple-ipad-pro-11-2018": 4, "apple-iphone-xs-max-new1": 4, "apple-iphone-xs-new": 4, "apple-iphone-xr-new": 3, "apple-ipad-97-2018": 2, "apple-iphone-x": 3, "apple-iphone-8-plus-new": 3, "apple-iphone-8-new": 2, "samsung-galaxy-tab-active5-pro": 8, "samsung-galaxy-tab-s10-fe-plus": 12, "samsung-galaxy-tab-s10-fe": 12, "samsung-galaxy-f16-5g": 8, "samsung-galaxy-a56-": 12, "samsung-galaxy-a36": 12, "samsung-galaxy-a26": 8, "samsung-galaxy-m16-5g-": 8, "samsung-galaxy-m06-5g": 6, "samsung-galaxy-a06-5g": 6, "samsung-galaxy-f06-5g": 6, "samsung-galaxy-s25-ultra-sm-s938": 16, "samsung-galaxy-s25-plus-sm-s936": 12, "samsung-galaxy-s25-sm-s931": 12, "samsung-galaxy-z-fold-special-edition": 16, "samsung-galaxy-a16-lte": 8, "samsung-galaxy-a16-5g": 8, "samsung-galaxy-s24-fe-r1": 8, "samsung-galaxy-tab-s10-ultra": 16, "samsung-galaxy-tab-s10-plus": 12, "samsung-galaxy-m55s": 8, "samsung-galaxy-f05": 4, "samsung-galaxy-m05": 4, "samsung-galaxy-a06-1": 6, "samsung-galaxy-f14-4g": 4, "samsung-galaxy-z-fold6": 12, "samsung-galaxy-z-flip6": 12, "samsung-galaxy-watch-ultra": 2, "samsung-galaxy-watch7": 2, "samsung-galaxy-watch-fe-r": 5, "samsung-galaxy-m35-": 8, "samsung-galaxy-f55": 12, "samsung-galaxy-c55": 12, "samsung-galaxy-m55": 12, "samsung-galaxy-tab-s6-lite-2024": 4, "samsung-galaxy-a55": 12, "samsung-galaxy-a35": 12, "samsung-galaxy-m15": 8, "samsung-galaxy-m14-4g": 6, "samsung-galaxy-f15-5g": 8, "samsung-galaxy-s24-ultra-5g-sm-s928-stylus": 12, "samsung-galaxy-s24-plus-5g-sm-s926": 12, "samsung-galaxy-s24-5g-sm-s921": 12, "samsung-galaxy-xcover7": 6, "samsung-galaxy-tab-active5": 8, "samsung-galaxy-a25": 8, "samsung-galaxy-a15-5g-new": 8, "samsung-galaxy-a15-lte-": 8, "samsung-galaxy-tab-a9-plus": 8, "samsung-galaxy-tab-a9": 8, "infinix-smart-20e": 6, "infinix-smart20": 4, "infinix-xpad-30-pro": 8, "infinix-xpad-30e": 8, "infinix-xpad-edge": 8, "infinix-hot-70-pro": 8, "infinix-hot70-4g": 8, "infinix-gt50-pro": 12, "infinix-note60-ultra": 12, "infinix-note60-pro": 12, "infinix-note60": 8, "infinix-note-edge": 8, "infinix-xpad-20-pro": 8, "infinix-hot-60i-5g-official": 4, "infinix-gt30-5g": 8, "infinix-hot60-5g": 8, "infinix-hot-60-pro-plus": 8, "infinix-hot-60-pro": 8, "infinix-hot-60i": 8, "infinix-smart10-hd": 2, "infinix-smart-10-plus-": 8, "infinix-smart-10": 8, "infinix-xpad20": 8, "infinix-gt30-pro": 12, "infinix-xpad-gt": 8, "infinix-note-50s": 8, "infinix-note-50x": 8, "infinix-note50-pro-plus-5g": 12, "infinix-note50-pro": 12, "infinix-note50": 8, "infinix-smart-9-hd": 4, "infinix-hot-50-pro-4g": 8, "infinix-hot-50-pro-plus-4g": 8, "infinix-note40s-x6850b": 8, "infinix-hot-50i": 8, "infinix-smart9": 6, "infinix-hot-50-4g": 8, "infinix-zero-flip-": 8, "infinix-hot-50-5g-x6720-": 8, "infinix-zero40-5g-": 12, "infinix-zero-40-4g-": 8, "ulefone-xpad": 8, "infinix-note40x-5g": 12, "infinix-note40-5g-": 12, "infinix-gt20-pro": 12, "infinix-note-40-pro-plus-5g-": 12, "infinix-note-40-pro-5g-": 8, "infinix-note-40-pro-4g-": 12, "infinix-note-40-4g-": 8, "google-pixel-11-pro-fold": 16, "google-pixel-11-pro-xl": 16, "google-pixel-11-pro": 16, "google-pixel-11": 12, "google-pixel-watch5-1": 3, "google-pixel-10a": 8, "google-pixel-10-pro-fold--": 16, "google-pixel-10-pro-xl-": 16, "google-pixel-10-pro-": 16, "google-pixel-10-": 12, "google-pixel-watch4": 2, "google-pixel-9a": 8, "google-pixel-9-pro-xl-": 16, "google-pixel-9-pro-": 16, "google-pixel-9-": 12, "google-pixel-9-pro-fold-": 16, "google-pixel-watch3-": 2, "google-pixel-8a": 8, "google-pixel-8-pro": 12, "google-pixel-8": 8, "google-pixel-watch-2": 2, "google-pixel-fold": 12, "google-pixel-tablet-1": 8, "google-pixel-7a": 8, "google-pixel7-pro-new": 12, "google-pixel7-new": 8, "google-pixel-watch-": 2, "google-pixel-6a": 6, "google-pixel-6-pro": 12, "google-pixel-6": 8, "google-pixel-5a-5g": 6, "google-pixel-5-5g": 8, "google-pixel-4a-5g": 6, "google-pixel-4a": 6, "google-pixel-4-r1": 6, "google-pixel-3a-xl-": 4, "google-pixel-3a": 4, "google-pixel-3xl-": 4, "google-pixel-3-": 4, "google-pixel-2": 4, "google-pixel-xl2-": 4, "google-pixel-xl": 4, "google-pixel": 4, "google-pixel-c--": 3};
-let data={},chosen=[],key='',ready=false
+let catalogVersion='empty',data={},chosen=[],key='',ready=false
 const base=P.length,brandsList=['Apple','Samsung','Google','Tecno','Infinix','Motorola','Huawei']
 const more=['M5 2h14v20H5z M12 5a2 2 0 1 0 .01 4A2 2 0 1 0 12 5 M12 12a4 4 0 1 0 .01 8A4 4 0 1 0 12 12','M6 2h12v20H6z M9 5h3v5H9z',paths[3]+' M17 18l-3 4h-4','M5 2h14v20H5z M9 13l6-6m-4 9 4-4','M2 4h20v14H2z M8 21h8m-4-3v3','M6 3h12v12H6z M12 15v6m-5 0h10','M5 3h14v18H5z M13 6l-4 7h6l-4 5']
 function categoryIcon(i){return i<7?icon(i):'<svg viewBox="0 0 24 24"><path d="'+more[i-7]+'"/></svg>'}
@@ -237,7 +241,7 @@ function toggleCompare(i){if(chosen.includes(i))chosen=chosen.filter(a=>a!=i);el
 function comparison(){popup('<h2>Compare</h2><div class=compare>'+chosen.map(i=>'<div><img src="'+esc(cover(i))+'"><h3>'+P[i][1]+'</h3><b>'+money(P[i][2])+'</b><p>'+spec(i).replaceAll(' · ','<br>')+'</p><button onclick="toggleCompare('+i+');modal.close();if(chosen.length)comparison()">Remove</button></div>').join('')+'</div>')}
 for(let n of [1,2,3,4,6,8,12,16,24])memory.add(new Option(n+' GB RAM',n))
 async function loadStore(){
- try{let r=await fetch('/catalog');if(!r.ok)throw Error();data=await r.json()
+ try{let r=await fetch('/catalog');if(!r.ok)throw Error();catalogVersion=r.headers?.get('X-Catalog-Version')||'empty';data=await r.json()
  for(let [i,v] of Object.entries(data)){if(i==="orders")continue;if(!P[i]||+i>=base)P[i]=[v.image,v.title,v.price,v.cat,0,v.brand,v.storage];else{P[i][2]=v.price;P[i][4]=0;P[i][1]=v.title}}
  ready=true
  }catch{alert('Live stock unavailable. Showing sample catalog.')}
@@ -247,7 +251,7 @@ async function admin(i=0){
  if(!ready)return alert('Catalog unavailable')
  if(!key){popup('<h2>Store admin</h2><form onsubmit="event.preventDefault();login()"><input id=pass type=password required placeholder="Private admin key"><button class=black>Sign in</button></form>');return}
  let v=data[i]||{},p=P[i]||['101','',0,1]
- popup('<h2>Store admin</h2><button onclick="dashboard()">Orders, sales & discounts ↗</button><br><br><button onclick="admin(P.length)">+ Add product</button><form id=editor><h3>Inventory & photos</h3><input type=search id=findItem placeholder="Find a product"><div id=hits></div><select onchange="admin(+this.value)">'+P.map((a,j)=>'<option value="'+j+'" '+(i==j?'selected':'')+'>' +a[1]+' · '+stockLabel(j)+'</option>').join('')+'<option value="'+P.length+'" '+(i==P.length?'selected':'')+'>+ Add product</option></select>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total stock including confirmed sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><strong>Product photos</strong><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form><button onclick="key=\'\';modal.close()">Sign out</button>')
+ popup('<h2>Store admin</h2><button class=black onclick="management()">Shop management</button><button onclick="dashboard()">Orders, sales & discounts ↗</button><br><br><button onclick="admin(P.length)">+ Add product</button><form id=editor><h3>Inventory & photos</h3><input type=search id=findItem placeholder="Find a product"><div id=hits></div><select onchange="admin(+this.value)">'+P.map((a,j)=>'<option value="'+j+'" '+(i==j?'selected':'')+'>' +a[1]+' · '+stockLabel(j)+'</option>').join('')+'<option value="'+P.length+'" '+(i==P.length?'selected':'')+'>+ Add product</option></select>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total stock including confirmed sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><strong>Product photos</strong><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form><button onclick="key=\'\';modal.close()">Sign out</button>')
  for(let [k,val] of Object.entries({title:p[1],variants:v.variants||'',photos:v.photos||'',specs:v.specs||'',price:p[2],stock:v.stock??'',condition:v.condition||'',color:v.color||'',pairs:v.pairs||'',choices:v.choices||'',cat:p[3],brand:p[5]||'',image:p[0],storage:p[6]||0}))if(editor.elements[k])editor.elements[k].value=val
  inventory(i,p,v)
  editor.onsubmit=async e=>{e.preventDefault();if(editor.querySelector("#upload").disabled)return;let entry=Object.fromEntries(new FormData(editor));for(let k of ['price','stock','cat','storage'])if(k in entry)entry[k]=+entry[k]
@@ -259,7 +263,7 @@ async function admin(i=0){
  if(entry.color&&!list(entry.color).length)return alert('Enter a color')
  if(entry.choices&&entry.choices.split('\n').some(l=>!/^[- A-Za-z0-9]+:[^:]+$/.test(l)||!list(l.split(':')[1]).length))return alert('Enter one option per line, like Power: 20 W, 30 W')
  if(/[<>&"']/u.test(entry.title+entry.color)||!entry.title.trim())return alert('Use plain text without quotes, angle brackets or ampersands.')
- let r=await fetch('/catalog',{method:'PUT',headers:{Authorization:'Bearer '+key},body:JSON.stringify({...data,[i]:entry})});if(!r.ok)return alert('Save failed. Reload and retry.');modal.close();await loadStore()}
+ let r=await fetch('/catalog',{method:'PUT',headers:{'X-Catalog-Version':catalogVersion,Authorization:'Bearer '+key},body:JSON.stringify({...data,[i]:entry})});if(!r.ok)return alert('Save failed. Reload and retry.');modal.close();await loadStore();await management()}
 }
 async function orders(){
  let all=(await (await fetch('/orders',{headers:{Authorization:'Bearer '+key}})).json())
@@ -278,7 +282,7 @@ async function login(){
   if(result.error==='KEY_MISMATCH')return alert('The key does not match the deployed store key. Paste the key only, without quotes.')
   if(!r.ok)throw Error()
   key=token
-  admin()
+  management()
  }catch{return alert('Could not reach the admin service. Refresh and try again.')}
 }
 theme.onclick=()=>{localStorage.dark=document.body.classList.toggle('dark')}
@@ -312,7 +316,7 @@ let live={held:{},reviews:[],fees:{}},userOrders=[],adminOrders=[],profile={},to
 function newID(){return localStorage.dunamisID=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')}
 async function api(op,body={},id){
  try{
- let r=await fetch('/shop',{method:'POST',headers:{'Content-Type':'application/json',...(['status','manage','settings'].includes(op)?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({op,body,id,token})})
+ let r=await fetch('/shop',{method:'POST',headers:{'Content-Type':'application/json',...(['status','manage','settings','inventory','purchase','counter'].includes(op)?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({op,body,id,token})})
  let x=await r.json();if(!r.ok)throw Error(x.error||'Please retry');return x
  }catch(e){alert(e.message);return null}
 }
@@ -357,6 +361,10 @@ async function checkout(rows){
  let quote,seq=0
  const values=()=>({...Object.fromEntries(new FormData(f)),items,code:el.code.value.trim().toUpperCase()})
  async function recalc(){let n=++seq;quote=null;amount.textContent='Checking total…';let q=await api('quote',values());if(n!==seq)return;quote=q;amount.innerHTML=q?totals(q):'Check the code and your cart.'}
+ el.name.value=profile.name||'';el.phone.value=profile.phone||''
+ const choices=document.createElement('datalist');choices.id='savedPlaces'
+ for(const place of profile.addresses||[])choices.append(new Option(place,place))
+ f.append(choices);el.address.setAttribute('list',choices.id)
  el.region.onchange=()=>{let r=el.region.value;destination.hidden=r==='Pickup';el.address.disabled=el.address.parentNode.hidden;el.address.required=!destination.hidden;el.district.innerHTML=(regions[r]||'').split(',').map(x=>'<option>'+x+'</option>').join('');recalc()}
  el.region.onchange();el.district.onchange=el.code.onchange=recalc
  f.onsubmit=async e=>{e.preventDefault();if(!quote)return recalc();let btn=f.querySelector('button');btn.disabled=true
@@ -364,14 +372,113 @@ async function checkout(rows){
  cart={};render();userOrders=[o];receipt(0)}
 }
 async function account(){
- let x=await api('mine');if(!x)return
+ const x=await api('mine');if(!x)return
  userOrders=x.orders;profile=x.profile
- popup(`<h2>My account</h2><p>Private access on this device. Keep your sign-in key safe. Anyone with it can view your orders.</p><details><summary>Sign-in key & devices</summary><input aria-label="My key" readonly value="${token}" onclick="this.select()"><button onclick="switchAccount()">Sign in with another key</button><button onclick="switchAccount(true)">Sign out</button></details><form id=addressForm>Saved delivery address<input name=address maxlength=180 value="${esc(profile.address||'')}"><button class=black>Save address & wishlist</button></form><h3>Order history</h3>${x.orders.map((o,j)=>'<button class=order onclick="receipt('+j+')">'+esc(o.date.slice(0,10))+' · '+o.status+'<br>'+money(o.total)+' ↗</button>').join('')||'No orders yet.'}`)
- addressForm.onsubmit=async e=>{e.preventDefault();profile.address=addressForm.elements.address.value;if(await saveProfile())alert('Saved')}
+ const paid=x.orders.filter(o=>o.paid&&o.status!=='Cancelled')
+ const updates=x.orders.filter(o=>localStorage['seen:'+o.id]!==o.status+o.paid)
+ popup(`<h2>My account</h2>
+ <div class=tools><button onclick="credentials(false)">Sign in</button><button onclick="credentials(true)">Create password</button><button onclick="switchAccount(true)">Sign out</button><button onclick="key?management():admin()">Admin</button></div>
+ <h3>${esc(profile.name||'Welcome')}</h3>
+ <div class=metrics><b>${x.orders.length}<small>Orders</small></b><b>${money(paid.reduce((n,o)=>n+o.total,0))}<small>Total paid</small></b></div>
+ <p role=status>${updates.length?updates.length+' new order updates':'No new updates'}</p>
+ ${updates.map(o=>'<p>#'+esc(o.id)+' · '+esc(o.status)+' · '+(o.paid?'Paid':'Unpaid')+'</p>').join('')}
+ <details open><summary>Track orders & payments</summary>${x.orders.map((o,j)=>'<button class=order onclick="receipt('+j+')">'+esc(o.date.slice(0,10))+' · '+esc(o.status)+' · '+(o.paid?'Paid':'Unpaid')+'<br>'+money(o.total)+' ↗</button>').join('')||'No orders yet.'}</details>
+ <details><summary>Profile & delivery addresses</summary><form id=addressForm>
+ <img id=avatar width=72 height=72 style="border-radius:50%;object-fit:cover" src="${esc(profile.photo||'/logo.svg')}" alt="Profile">
+ Profile photo<input type=file accept="image/*" id=portrait>
+ Full name<input name=full maxlength=80 value="${esc(profile.name||'')}">
+ Mobile number<input name=phone type=tel pattern="07[0-9]{8}" placeholder="07XXXXXXXX" value="${esc(profile.phone||'')}">
+ Addresses · one per line, first is default<textarea name=places rows=4>${esc((profile.addresses||[profile.address||'']).join('\n'))}</textarea>
+ <button class=black>Save profile & wishlist</button></form></details>
+ <details><summary>Recovery key & devices</summary><p>Save this key privately. Anyone with it can open your account. To reset a password, restore your key then choose Create password with the same email.</p>
+ <input readonly value="${token}" onclick="this.select()"><button onclick="switchAccount()">Restore with key</button></details>`)
+ for(const o of updates)localStorage['seen:'+o.id]=o.status+o.paid
+ addressForm.onsubmit=async e=>{
+  e.preventDefault()
+  const f=e.target.elements,addresses=f.places.value.split('\n').map(s=>s.trim()).filter(Boolean)
+  if(addresses.length>5||addresses.some(s=>s.length>180))return alert('Use up to five addresses of 180 characters each.')
+  let photo=profile.photo||''
+  if(f.portrait.files.length){
+   try{
+    const im=await createImageBitmap(f.portrait.files[0]),canvas=document.createElement('canvas')
+    canvas.width=canvas.height=112
+    const d=Math.min(im.width,im.height)
+    canvas.getContext('2d').drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,0,0,112,112)
+    im.close();photo=canvas.toDataURL('image/webp',.65)
+   }catch{return alert('Choose a valid image.')}
+  }
+  if(await api('profile',{name:f.full.value,phone:f.phone.value,photo,likes,addresses,address:addresses[0]||''}))account()
+ }
 }
-async function saveProfile(){return api('profile',{address:profile.address||'',likes})}
-async function switchAccount(out=false){
- let k=out?null:prompt('Enter your 32-character sign-in key')?.trim()
+function credentials(create){
+ popup(`<h2>${create?'Create or reset password':'Sign in'}</h2>
+ <p>${create?'Link this device’s orders to an email login. Save your recovery key before signing out.':'Signing in switches accounts and clears the current cart. Save your current recovery key first.'}</p>
+ <form id=accessForm>Email<input name=email type=email autocomplete=username required maxlength=200>
+ Password<input name=pw type=password autocomplete="${create?'new-password':'current-password'}" minlength=12 placeholder="At least 12 characters" required>
+ <button class=black>${create?'Save password':'Sign in'}</button></form>
+ <button onclick="switchAccount()">Forgot password? Restore with key</button> · <button onclick="account()">Back</button>`)
+ accessForm.onsubmit=async e=>{
+  e.preventDefault()
+  const f=e.target.elements,email=f.email.value.trim().toLowerCase(),enc=new TextEncoder()
+  const material=await crypto.subtle.importKey('raw',enc.encode(f.pw.value),'PBKDF2',false,['deriveBits'])
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('dunamis:'+email),iterations:600000,hash:'SHA-256'},material,256)
+  const secret=Array.from(new Uint8Array(bits),n=>n.toString(16).padStart(2,'0')).join('')
+  const x=await api(create?'register':'signin',{email,secret})
+  if(!x)return
+  if(create){alert('Password saved. Keep your recovery key private.');return account()}
+  await switchAccount(false,x.token)
+ }
+}
+async function management(){
+ const x=await api('inventory');if(!x)return
+ live.held=reserved(x.orders)
+ const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:remaining(i)}))
+ let units=0,spent=0,paid=0
+ for(const t of x.ledger){spent+=t.cost*t.qty;units+=t.qty;if(rows[t.i])rows[t.i].bought+=t.qty}
+ for(const o of x.orders){
+  if(['Pending','Cancelled'].includes(o.status))continue
+  if(o.paid)paid+=o.total
+  for(const l of o.lines)if(rows[l.i])rows[l.i][o.paid?'sold':'held']+=l.qty
+ }
+ const total=k=>rows.reduce((s,r)=>s+(isFinite(r[k])?r[k]:0),0)
+ const metric=(n,label)=>'<b>'+n+'<small>'+label+'</small></b>'
+ popup(`<h2>Shop management</h2>
+ <div class=tools><button onclick="admin(P.length)">+ Product</button><button onclick="admin()">Edit catalog</button><button onclick="dashboard()">Orders & payments</button><button onclick="key='';modal.close()">Sign out</button></div>
+ <div class=metrics>${metric(units,'Purchased')+metric(total('sold'),'Paid units')+metric(total('held'),'Reserved unpaid')+metric(total('left'),'Available · counted')+metric(money(spent),'Stock purchases')+metric(money(paid),'Received incl. delivery')}</div>
+ <details><summary>Purchase history</summary>${x.ledger.map(t=>'<p>'+esc(t.date.slice(0,10)+' · '+t.title+' '+t.sku)+'<br>'+t.qty+' × '+money(t.cost)+' · '+esc(t.supplier)+'</p>').join('')||'No purchases recorded.'}</details>
+ <h3>Inventory</h3><input id=lookup type=search placeholder="Search products">
+ <select id=stockView><option>All products</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option></select>
+ <div id=stockRows></div><div class=tools><button id=prevStock>Previous</button><small id=pageStock></small><button id=nextStock>Next</button></div>`)
+ let page=0
+ function draw(){
+  const list=rows.filter(r=>r.title.toLowerCase().includes(lookup.value.toLowerCase())&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left)][stockView.selectedIndex])
+  stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>`<div class=item><strong>${esc(r.title)}</strong><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held} · Available ${isFinite(r.left)?r.left:'—'}</p><div class=tools><button onclick="admin(${r.i})">Edit</button><button onclick="receive(${r.i})">${isFinite(r.left)?'+ Purchase':'Set opening count'}</button>${isFinite(r.left)&&r.left>0?'<button onclick="receive('+r.i+',true)">Record sale</button>':''}</div></div>`).join('')||'No matches'
+  prevStock.disabled=!page;nextStock.disabled=(page+1)*6>=list.length
+  pageStock.textContent=list.length?'Page '+(page+1)+' of '+Math.ceil(list.length/6):''
+ }
+ lookup.oninput=stockView.onchange=()=>{page=0;draw()}
+ prevStock.onclick=()=>{page--;draw()};nextStock.onclick=()=>{page++;draw()};draw()
+}
+function receive(i,sale=false){
+ if(!isFinite(remaining(i)))return admin(i)
+ const vs=variants(data[i]),ref=crypto.randomUUID()
+ popup(`<h2>${sale?'Paid walk-in sale':'Record purchase'}</h2><p>${esc(P[i][1])}</p>
+ <form id=receiveForm>Variant<select name=sku>${vs.map(v=>'<option>'+esc(v.sku)+'</option>').join('')||'<option value="">Standard</option>'}</select>
+ Units ${sale?'sold':'received'}<input name=qty type=number required min=1 max=100000>
+ ${sale?'Sale price':'Cost'} per unit in RWF<input name=cost type=number required min="${sale?1:0}">
+ ${sale?'':'Supplier or reference<input name=supplier maxlength=100>'}
+ <button class=black>${sale?'Record payment & deduct stock':'Add to stock'}</button></form><button onclick="management()">Back</button>`)
+ receiveForm.onsubmit=async e=>{
+  e.preventDefault()
+  const btn=e.target.querySelector('button'),b=Object.fromEntries(new FormData(e.target))
+  btn.disabled=true
+  if(await api(sale?'counter':'purchase',{...b,i,ref,qty:+b.qty,cost:+b.cost})){
+   modal.close();await loadStore();await management()
+  }else btn.disabled=false
+ }
+}
+async function switchAccount(out=false,restored){
+ let k=out?null:restored||prompt('Enter your 32-character sign-in key')?.trim()
  if(!out&&!/^[a-f0-9]{32}$/.test(k||''))return
  if(out&&!confirm('Save your current key first. Without it you cannot recover your orders. Continue?'))return
  token=localStorage.dunamisID=out?newID():k
@@ -389,7 +496,7 @@ async function dashboard(){
  const paid=x.orders.filter(o=>o.paid&&o.status!=='Cancelled'),sold=reserved(x.orders),popular={},low=[]
  for(let o of paid)for(let l of o.lines)popular[l.title]=(popular[l.title]||0)+l.qty
  for(let [i,a] of Object.entries(data))for(let v of (variants(a).length?variants(a):[{stock:a.stock,sku:''}])){let n=v.stock-(sold[i+':'+v.sku]||0);if(n<=3)low.push(esc(a.title+' '+v.sku+' · '+n))}
- popup(`<h2>Store dashboard</h2><h3>${money(paid.reduce((s,o)=>s+o.total,0))} paid orders</h3><p>${x.orders.length} orders · ${paid.length} paid</p><details><summary>Top sellers</summary>${Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>esc(k)+' × '+n).join('<br>')||'No paid sales'}</details><details><summary>Low stock (${low.length})</summary>${low.join('<br>')}</details><details><summary>Delivery & discounts</summary><form id=prefs>${Object.keys(regions).map(k=>k+'<input placeholder="Quote required" type=number min=0 name="'+k+'" value="'+(x.settings.fees[k]??'')+'">').join('')}Discount codes and percentages<textarea name=coupons placeholder="WELCOME 10">${esc(Object.entries(x.settings.codes).map(a=>a.join(' ')).join('\n'))}</textarea><button class=black>Save settings</button></form></details><button onclick="admin()">Edit catalog</button> <button onclick="orders()">Manual order log</button><h3>Order requests</h3><p>Confirm stock and price with the buyer. Confirmed orders reduce inventory. Mark paid only after checking MoMo.</p>${x.orders.map((o,j)=>`<details><summary>${o.status} · ${esc(o.name)} · ${money(o.total)}</summary>#${o.id} · ${o.date.slice(0,10)}<p>${esc(o.phone)} · ${delivery(o)}</p>${orderLines(o)}${totals(o)}<form onsubmit="event.preventDefault();updateOrder(this,${j})">Delivery charge (RWF)<input name=finalFee type=number min=0 placeholder="Quote required" value="${o.fee??''}"><select name=stage>${stages.map(s=>'<option '+(o.status===s?'selected':'')+'>'+s+'</option>').join('')}</select><select name=payment><option>Unpaid</option><option ${o.paid?'selected':''}>Paid</option></select><button class=black>Update order</button></form></details>`).join('')||'No orders yet.'}`)
+ popup(`<h2>Orders & payments</h2><button onclick="management()">Shop management</button><h3>${money(paid.reduce((s,o)=>s+o.total,0))} paid orders</h3><p>${x.orders.length} orders · ${paid.length} paid</p><details><summary>Top sellers</summary>${Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>esc(k)+' × '+n).join('<br>')||'No paid sales'}</details><details><summary>Low stock (${low.length})</summary>${low.join('<br>')}</details><details><summary>Delivery & discounts</summary><form id=prefs>${Object.keys(regions).map(k=>k+'<input placeholder="Quote required" type=number min=0 name="'+k+'" value="'+(x.settings.fees[k]??'')+'">').join('')}Discount codes and percentages<textarea name=coupons placeholder="WELCOME 10">${esc(Object.entries(x.settings.codes).map(a=>a.join(' ')).join('\n'))}</textarea><button class=black>Save settings</button></form></details><button onclick="admin()">Edit catalog</button> <button onclick="orders()">Manual order log</button><h3>Order requests</h3><p>Confirm stock and price with the buyer. Confirmed orders reduce inventory. Mark paid only after checking MoMo.</p>${x.orders.map((o,j)=>`<details><summary>${o.status} · ${esc(o.name)} · ${money(o.total)}</summary>#${o.id} · ${o.date.slice(0,10)}<p>${esc(o.phone)} · ${delivery(o)}</p>${orderLines(o)}${totals(o)}<form onsubmit="event.preventDefault();updateOrder(this,${j})">Delivery charge (RWF)<input name=finalFee type=number min=0 placeholder="Quote required" value="${o.fee??''}"><select name=stage>${stages.map(s=>'<option '+(o.status===s?'selected':'')+'>'+s+'</option>').join('')}</select><select name=payment><option>Unpaid</option><option ${o.paid?'selected':''}>Paid</option></select><button class=black>Update order</button></form></details>`).join('')||'No orders yet.'}`)
  modal.scrollTop=0
  prefs.onsubmit=async e=>{e.preventDefault();let fees={},codes={}
  for(let [k,v] of new FormData(prefs)){if(k==='coupons'){for(let l of v.trim().split('\n').filter(Boolean)){let m=l.trim().match(/^([A-Za-z0-9_-]+) +(\d+)$/);if(!m)return alert('Use CODE 10 per line');codes[m[1].toUpperCase()]=+m[2]}}else if(v)fees[k]=+v}

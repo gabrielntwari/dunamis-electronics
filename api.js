@@ -43,10 +43,33 @@ if(op==='profile'&&who){
  await put('profile/'+who,{photo,name:String(b.name||'').slice(0,80),phone:String(b.phone||'').slice(0,16),addresses:(b.addresses||[]).slice(0,5).map(a=>String(a).slice(0,180)),address:String(b.address||'').slice(0,180),likes:(b.likes||[]).filter(Number.isInteger).slice(0,500)})
  return reply({})
 }
-if(admin&&['purchase','inventory'].includes(op)){
+if(admin&&['purchase','inventory','productState'].includes(op)){
  const record=await db.get('catalog'),items=await record?.json()||{}
  const ledger=items._receipts||[]
- if(op==='inventory')return reply({ledger,orders,settings,products:baseProducts,expenses:await get('expenses')||[]})
+ const states=items._states||{}
+ if(op==='inventory'){
+  const {_receipts,_states,...productsById}=items
+  return reply({ledger,orders,settings,products:baseProducts,expenses:await get('expenses')||[],states,productsById,version:record?.etag||'empty'})
+ }
+ if(op==='productState'){
+  const {i,state,version,confirmDelete}=b
+  if(version!==(record?.etag||'empty'))return fail('Inventory changed. Refresh before continuing.')
+  if(!Number.isInteger(i)||i<0||(!items[i]&&!baseProducts[i])||states[i]==='deleted')return fail('Product unavailable.')
+  if(!['hidden','active','archived','deleted'].includes(state))return fail('Unknown action.')
+  if(state==='deleted'){
+   if(confirmDelete!==true)return fail('Confirm permanent deletion.')
+   if(orders.some(o=>o.lines.some(l=>Number(l.i)===i))||ledger.some(t=>Number(t.i)===i))
+    return fail('This product has order or purchase history. Archive it instead.')
+   delete items[i]
+  }
+  if(state==='active')delete states[i]
+  else states[i]=state
+  // Keep deleted IDs reserved so saved carts never point to another product.
+  items._states=states
+  const onlyIf=record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}
+  return await db.put('catalog',JSON.stringify(items),{onlyIf})?reply({}):fail('Refresh inventory and retry.')
+ }
+ if(['archived','deleted'].includes(states[b.i]))return fail('Product is inactive.')
  const {i,sku,qty,cost,supplier,ref}=b
  if(!Number.isInteger(i)||!Number.isSafeInteger(qty)||qty<1||qty>100000||!Number.isSafeInteger(cost)||cost<0||cost>1e10||typeof supplier!=='string'||supplier.length>100||!/^[-\da-f]{36}$/.test(ref))return fail('Check purchase details.')
  if(ledger.some(t=>t.ref===ref))return reply({})
@@ -97,6 +120,7 @@ function enough(lines,other){
 }
 if(op==='counter'&&admin){
  const {i,qty,sku,cost,ref}=b,a=catalog[i]
+ if(['archived','deleted'].includes(catalog._states?.[i]))return fail('Product is inactive.')
  if(!Number.isInteger(i)||!Number.isInteger(a?.stock)||!Number.isInteger(qty)||qty<1||qty>100000||!Number.isInteger(cost)||cost<1||cost>1e10||!/^[-a-f0-9]{36}$/.test(ref))return fail('Check sale details.')
  if(orders.some(o=>o.id===ref))return reply({})
  const t=variants(a).find(v=>v.sku===sku)
@@ -124,6 +148,7 @@ if(['quote','place'].includes(op)&&who){
  if(!Array.isArray(b.items)||!b.items.length||b.items.length>50)return fail('Check cart')
  let lines=[]
  for(let {i,v,qty} of b.items){
+ if(catalog._states?.[i])return fail('Product unavailable. Please refresh your cart.')
  const a=catalog[i],p=baseProducts[i]
  if(!Number.isInteger(i)||(!a&&!p)||!Number.isInteger(qty)||qty<1||qty>99||!v?.Color||Object.values(v).some(x=>typeof x!=='string'||x.length>150))return fail('Review item selections')
  let opt=offer(a,v,p?.[2])

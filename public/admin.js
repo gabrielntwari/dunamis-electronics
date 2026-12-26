@@ -74,10 +74,14 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const unique=a=>[...new Set(a)]
 const list=s=>s.split(',').map(v=>v.trim()).filter(Boolean)
 let catalogVersion='empty',data={},key='',ready=false
-async function admin(i=0){
+const active=i=>!!P[i]&&cache.states[i]!=='archived'
+async function admin(i=P.findIndex((p,j)=>active(j))){
+ if(i===-1)i=P.length
+ if(i!==P.length&&!active(i))return
+
  if(!ready)return alert('Catalog unavailable')
  let v=data[i]||{},p=P[i]||['101','',0,1]
- paint('<h2>Product editor</h2><button class=black onclick="goToPage(&quot;stock&quot;)">Shop management</button><button onclick="goToPage(&quot;orders&quot;)">Orders, sales & discounts ↗</button><br><br><button onclick="admin(P.length)">+ Add product</button><form id=editor><h3>Inventory & photos</h3><input type=search id=findItem placeholder="Find a product"><div id=hits></div><select onchange="admin(+this.value)">'+P.map((a,j)=>'<option value="'+j+'" '+(i==j?'selected':'')+'>' +a[1]+' · '+stockLabel(j)+'</option>').join('')+'<option value="'+P.length+'" '+(i==P.length?'selected':'')+'>+ Add product</option></select>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total stock including confirmed sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><strong>Product photos</strong><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
+ paint('<h2>Product editor</h2><button class=black onclick="goToPage(&quot;stock&quot;)">Shop management</button><button onclick="goToPage(&quot;orders&quot;)">Orders, sales & discounts ↗</button><br><br><button onclick="admin(P.length)">+ Add product</button><form id=editor><h3>Inventory & photos</h3><input type=search id=findItem placeholder="Find a product"><div id=hits></div><select onchange="admin(+this.value)">'+P.map((a,j)=>!active(j)?'':'<option value="'+j+'" '+(i==j?'selected':'')+'>' +a[1]+' · '+stockLabel(j)+'</option>').join('')+'<option value="'+P.length+'" '+(i==P.length?'selected':'')+'>+ Add product</option></select>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total stock including confirmed sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><strong>Product photos</strong><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map((a,j)=>!active(j)?'':'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
  for(let [k,val] of Object.entries({title:p[1],variants:v.variants||'',photos:v.photos||'',specs:v.specs||'',price:p[2],stock:v.stock??'',condition:v.condition||'',color:v.color||'',pairs:v.pairs||'',choices:v.choices||'',cat:p[3],brand:p[5]||'',image:p[0],storage:p[6]||0}))if(editor.elements[k])editor.elements[k].value=val
  inventory(i,p,v)
  editor.onsubmit=async e=>{e.preventDefault();if(editor.querySelector("#upload").disabled)return;let entry=Object.fromEntries(new FormData(editor));for(let k of ['price','stock','cat','storage'])if(k in entry)entry[k]=+entry[k]
@@ -125,10 +129,10 @@ function available(i,v){
 function totals(q){return '<div class=item>Items · '+money(q.subtotal)+'<br>Delivery · '+(q.fee==null?'Quote required':money(q.fee))+'<br>Discount · −'+money(q.discount)+'<h3>'+(q.paid?'Paid total':'Estimated total')+' · '+money(q.total)+'</h3></div>'}
 function orderLines(o){return o.lines.map(l=>'<p>'+l.qty+' × '+esc(l.title)+' · '+money(l.price*l.qty)+'<br>'+esc(Object.entries(l.v).map(([a,b])=>a+' '+b).join(', '))+'</p>').join('')}
 function delivery(o){return esc([o.region,o.district,o.address].filter(Boolean).join(' · '))}
-async function management(){
+async function management(query="",filter=0,start=0){
  const x=cache
  live.held=reserved(x.orders)
- const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:remaining(i)}))
+ const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:active(i)?remaining(i):0}))
  let units=0,spent=0,paid=0
  for(const t of x.ledger){spent+=t.cost*t.qty;units+=t.qty;if(rows[t.i])rows[t.i].bought+=t.qty}
  for(const o of x.orders){
@@ -143,12 +147,15 @@ async function management(){
  <div class=metrics>${metric(units,'Purchased')+metric(total('sold'),'Paid units')+metric(total('held'),'Reserved unpaid')+metric(total('left'),'Available · counted')+metric(money(spent),'Stock purchases')+metric(money(paid),'Received incl. delivery')}</div>
  <details><summary>Purchase history</summary>${x.ledger.map(t=>'<p>'+esc(t.date.slice(0,10)+' · '+t.title+' '+t.sku)+'<br>'+t.qty+' × '+money(t.cost)+' · '+esc(t.supplier)+'</p>').join('')||'No purchases recorded.'}</details>
  <h3>Inventory</h3><input id=lookup type=search placeholder="Search products">
- <select id=stockView><option>All products</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option></select>
+ <select id=stockView><option>Active inventory</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option><option>Hidden</option><option>Archived</option></select>
  <div id=stockRows></div><div class=tools><button id=prevStock>Previous</button><small id=pageStock></small><button id=nextStock>Next</button></div>`)
- let page=0
+ lookup.value=query;stockView.selectedIndex=filter
+ let page=start
  function draw(){
-  const list=rows.filter(r=>r.title.toLowerCase().includes(lookup.value.toLowerCase())&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left)][stockView.selectedIndex])
-  stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>`<div class=item><img class=thumb alt="" src="${esc(cover(r.i))}"><strong>${esc(r.title)}</strong><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held} · Available ${isFinite(r.left)?r.left:'—'}</p><div class=tools><button onclick="admin(${r.i})">Edit</button><button onclick="receive(${r.i})">${isFinite(r.left)?'+ Purchase':'Set opening count'}</button>${isFinite(r.left)&&r.left>0?'<button onclick="receive('+r.i+',true)">Record sale</button>':''}</div></div>`).join('')||'No matches'
+  const list=rows.filter(r=>r.title.toLowerCase().includes(lookup.value.toLowerCase())&&(stockView.selectedIndex===6?!active(r.i):active(r.i)&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left),cache.states[r.i]==='hidden'][stockView.selectedIndex]))
+  page=Math.min(page,Math.max(0,Math.ceil(list.length/6)-1))
+  stockRows.dataset.page=page
+  stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>`<div class=item><img class=thumb alt="" src="${esc(cover(r.i))}"><strong>${esc(r.title)}</strong> <small>${cache.states[r.i]||'active'}</small><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held} · Available ${active(r.i)&&isFinite(r.left)?r.left:'—'}</p><div class=tools ${active(r.i)?'':'hidden'}><button onclick="admin(${r.i})">Edit</button><button onclick="receive(${r.i})">${isFinite(r.left)?'+ Purchase':'Set opening count'}</button>${isFinite(r.left)&&r.left>0?'<button onclick="receive('+r.i+',true)">Record sale</button>':''}</div>${stateButtons(r.i)}</div>`).join('')||'No matches'
   prevStock.disabled=!page;nextStock.disabled=(page+1)*6>=list.length
   pageStock.textContent=list.length?'Page '+(page+1)+' of '+Math.ceil(list.length/6):''
  }
@@ -229,15 +236,18 @@ async function api(op,body={},id){
  }catch(e){if(!ready)throw e;alert(e.message);return null}
 }
 async function reloadData(){
- const [x,r]=await Promise.all([api('inventory'),fetch('/catalog',{cache:'no-store'})])
- if(!x||!r.ok)throw Error('Could not load inventory. Please refresh.')
- const items=await r.json()
- catalogVersion=r.headers.get('X-Catalog-Version')||'empty'
- cache=x;data=items;P=x.products;base=P.length
+ const x=await api('inventory')
+ if(!x||!x.productsById)throw Error('Could not load inventory. Please refresh.')
+ catalogVersion=x.version
+ cache=x;data=x.productsById;P=x.products;base=P.length
  for(const [i,v] of Object.entries(data)){
   if(!/^\d+$/.test(i))continue
   const p=P[i]
   P[i]=p?[p[0],v.title,v.price,p[3],0,p[5],p[6]]:[v.image,v.title,v.price,v.cat,0,v.brand,v.storage]
+ }
+ for(const [id,state] of Object.entries(cache.states)){
+  P.length=Math.max(P.length,+id+1)
+  if(state==='deleted')delete P[id]
  }
  live.held=reserved(x.orders)
 }
@@ -262,7 +272,7 @@ const paidOrders=()=>cache.orders.filter(o=>o.paid&&o.status!=='Cancelled')
 const sum=(list,f)=>list.reduce((n,t)=>n+f(t),0)
 const metrics=values=>'<div class=metrics>'+values.map(([label,value])=>'<b>'+value+'<small>'+label+'</small></b>').join('')+'</div>'
 function overview(){
- const paid=paidOrders(),stock=P.map((_,i)=>remaining(i)),pending=cache.orders.filter(o=>o.status==='Pending')
+ const paid=paidOrders(),stock=P.map((_,i)=>active(i)?remaining(i):null),pending=cache.orders.filter(o=>o.status==='Pending')
  const trend=Array.from({length:7},(_,j)=>{
   const date=day(Date.now()-(6-j)*86400000)
   return [date,sum(paid.filter(o=>day(o.date)===date),o=>o.total)]
@@ -272,8 +282,8 @@ function overview(){
  ${metrics([['Paid orders · today',money(trend[6][1])],['Pending requests',pending.length],['Available units',sum(stock.filter(Number.isFinite),n=>n)],['Uncounted products',stock.filter(n=>!isFinite(n)).length]])}
  <div class=split><div class=card><small>SALES · LAST 7 DAYS</small><h3>${money(sum(trend,t=>t[1]))}</h3>
  <div class=chart>${trend.map(([date,n])=>`<a href="#reports" title="${date} · ${money(n)}" aria-label="${date} · ${money(n)}"><i style="height:${Math.round(n/high*135)}px"></i>${date.slice(-2)}</a>`).join('')}</div><p>Paid orders by order date · Kigali</p></div>
- <div class=card><small>NEEDS ATTENTION</small><h3>${stock.filter(n=>n<=3).length} low or out of stock</h3>
- ${P.map((p,i)=>stock[i]<=3?`<button onclick="admin(${i})">${esc(p[1])} · ${stock[i]}</button>`:'').filter(Boolean).slice(0,5).join('')||'<p>No counted products below four units.</p>'}<p><a href="#stock">View inventory →</a></p></div></div>
+ <div class=card><small>NEEDS ATTENTION</small><h3>${stock.filter(n=>n!==null&&n<=3).length} low or out of stock</h3>
+ ${P.map((p,i)=>active(i)&&stock[i]<=3?`<button onclick="admin(${i})">${esc(p[1])} · ${stock[i]}</button>`:'').filter(Boolean).slice(0,5).join('')||'<p>No counted products below four units.</p>'}<p><a href="#stock">View inventory →</a></p></div></div>
  <h3>Recent orders</h3>${cache.orders.slice(0,5).map(o=>`<div class="item row"><strong>${esc(o.name)}</strong>${day(o.date)} · ${esc(o.status)} · ${money(o.total)} <a href="#orders">Review →</a></div>`).join('')||'No orders yet.'}`)
 }
 function purchases(){
@@ -313,7 +323,7 @@ function photos(){
  paint('<h2>Product photos</h2><p>Choose a product to upload photos or select its main image.</p><input type=search id=photoSearch placeholder="Search products"><div id=photoRows></div><button id=morePhotos>Show more</button>')
  let limit=12
  function draw(){
-  const ids=P.map((_,i)=>i).filter(i=>P[i][1].toLowerCase().includes(photoSearch.value.toLowerCase()))
+  const ids=P.map((_,i)=>i).filter(i=>active(i)&&P[i][1].toLowerCase().includes(photoSearch.value.toLowerCase()))
   photoRows.innerHTML=ids.slice(0,limit).map(i=>`<div class=item><img class=thumb src="${esc(cover(i))}" alt=""><strong>${esc(P[i][1])}</strong><br><button onclick="admin(${i});gallery.scrollIntoView({block:'center'})">Manage photos</button></div>`).join('')||'No matches.'
   morePhotos.hidden=limit>=ids.length
  }
@@ -344,3 +354,32 @@ function reports(){
 }
 
 function goToPage(id){if(location.hash==='#'+id)navigate();else location.hash=id}
+
+function stateButtons(i){
+ const state=cache.states[i]||'active'
+ const used=cache.orders.some(o=>o.lines.some(l=>+l.i===i))||cache.ledger.some(t=>+t.i===i)
+ const action=(to,label)=>`<button data-state="${to}" onclick="changeProductState(${i},this)">${label}</button>`
+ return `<div class="tools lifecycle">
+ ${state==='active'?action('hidden','Hide from shop'):action('active','Restore to shop')}
+ ${state==='archived'?'':action('archived','Archive')}
+ ${used?'<span>Deletion locked · transaction history</span>':action('deleted','Delete')}
+ </div>`
+}
+async function changeProductState(i,button){
+ const state=button.dataset.state
+ const prompts={
+  hidden:'Hide from customers and keep in inventory?',
+  active:'Restore to active inventory and show in the shop?',
+  archived:'Remove from the shop and active inventory? History will be kept.',
+  deleted:'Permanently delete this product? This cannot be undone.'
+ }
+ if(!confirm(P[i][1]+'\n\n'+prompts[state]))return
+ const query=lookup.value,filter=stockView.selectedIndex,page=+stockRows.dataset.page,y=window.scrollY
+ button.disabled=true
+ try{
+  if(!await api('productState',{i,state,version:catalogVersion,confirmDelete:state==='deleted'}))return
+  await reloadData()
+  await management(query,filter,page)
+  window.scrollTo(0,y)
+ }finally{button.disabled=false}
+}

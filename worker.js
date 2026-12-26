@@ -26,6 +26,11 @@ if(path==='catalog'||path==='orders'){
  if(path==='catalog'&&req.method==='GET'){
   const row=await store.get(path),items=await row?.json()||{}
   delete items._receipts
+  if(items._states){
+   for(const i of Object.keys(items._states))delete items[i]
+   items._unavailable=Object.keys(items._states).map(Number)
+   delete items._states
+  }
   const res=reply(items)
   res.headers.set('X-Catalog-Version',row?.etag||'empty')
   return res
@@ -42,7 +47,15 @@ if(path==='catalog'||path==='orders'){
   const row=await store.get(path)
   if(row&&req.headers.get('X-Catalog-Version')!==row.etag)return reply({},409)
   const previous=await row?.json()
-  delete data._receipts
+  if(Object.keys(data).some(k=>!/^\d+$/.test(k)))return reply({},400)
+  if(previous?._states){
+   data._states=previous._states
+   for(const [i,state] of Object.entries(data._states)){
+    if(state==='deleted'&&data[i])return reply({},409)
+    if(previous[i]&&!data[i])data[i]=previous[i]
+   }
+  }
+  for(const i of Object.keys(previous||{}))if(/^\d+$/.test(i)&&!data[i])return reply({},409)
   if(previous?._receipts)data._receipts=previous._receipts
   if(!await store.put(path,JSON.stringify(data),{onlyIf:row?{etagMatches:row.etag}:{etagDoesNotMatch:'*'}}))return reply({},409)
  }else await store.put(path,JSON.stringify(data))

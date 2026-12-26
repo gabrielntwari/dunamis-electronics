@@ -40,3 +40,7 @@ main{padding:12px 4% 42px}.metrics{grid-template-columns:1fr 1fr;gap:8px}.metric
 form,details,.item,.card{padding:14px}input,textarea,select{font-size:16px}.thumb{width:46px;height:46px}
 }
 @media print{aside,header,.tools{display:none}#workspace{display:block}main{padding:0}}
+.lifecycle{clear:both;border-top:1px solid #e4ebf6;margin-top:12px;padding-top:8px}
+.lifecycle button{background:#f2f5fb;color:#25416b;font-size:14px}
+.lifecycle [data-state=deleted]{color:#ab2330;background:#ffebee}
+.lifecycle span{font-size:13px;color:#526686}

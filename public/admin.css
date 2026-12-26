@@ -44,3 +44,22 @@ form,details,.item,.card{padding:14px}input,textarea,select{font-size:16px}.thum
 .lifecycle button{background:#f2f5fb;color:#25416b;font-size:14px}
 .lifecycle [data-state=deleted]{color:#ab2330;background:#ffebee}
 .lifecycle span{font-size:13px;color:#526686}
+#extraMenu{margin:0;background:none;border:none;color:white;padding:0}
+#extraMenu summary{padding:12px 14px}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.filters>*{min-width:0}
+.productRow,.productInfo{display:flex;align-items:center;gap:14px}
+.productRow{justify-content:space-between;flex-wrap:wrap;padding:14px}
+.productInfo .thumb{margin:0;width:54px;height:54px}
+.productInfo strong+div{font-size:14px;color:#456082}
+.productRow details{border:none;margin:0;padding:0;color:#344c71}
+.productRow details[open]{flex-basis:100%;padding-top:8px}
+.productRow summary{padding:10px 5px}
+@media(max-width:760px){
+#extraMenu summary{padding:9px}
+nav:has(details[open]){flex-wrap:wrap;max-height:56dvh}
+#extraMenu[open]{width:100%}
+nav a,#extraMenu summary{font-size:12px;padding:8px 6px}
+.productRow .tools{gap:4px}
+.productRow button{padding:10px;font-size:14px}
+}

@@ -11,16 +11,6 @@ function stockLabel(i){
 }
 function inventory(i,p,v){
  const form=document.getElementById('editor'),fields=form.elements
- const picker=form.querySelector('select'),search=document.getElementById('findItem')
- search.oninput=()=>{
-  for(const o of picker.options)o.hidden=!o.text.toLowerCase().includes(search.value.toLowerCase())
-  const hits=[...picker.options].filter(o=>!o.hidden)
-  document.getElementById('hits').replaceChildren(...hits.slice(0,6).map(o=>{
-   const b=document.createElement('button')
-   b.type='button';b.textContent=o.text;b.onclick=()=>admin(+o.value);return b
-  }))
-  if(!search.value)document.getElementById('hits').replaceChildren()
- }
  const sync=()=>{
   const vs=variants({variants:fields.variants.value})
   fields.stock.readOnly=!!vs.length
@@ -81,8 +71,9 @@ async function admin(i=P.findIndex((p,j)=>active(j))){
 
  if(!ready)return alert('Catalog unavailable')
  let v=data[i]||{},p=P[i]||['101','',0,1]
- paint('<h2>Product editor</h2><button class=black onclick="goToPage(&quot;stock&quot;)">Shop management</button><button onclick="goToPage(&quot;orders&quot;)">Orders, sales & discounts ↗</button><br><br><button onclick="admin(P.length)">+ Add product</button><form id=editor><h3>Inventory & photos</h3><input type=search id=findItem placeholder="Find a product"><div id=hits></div><select onchange="admin(+this.value)">'+P.map((a,j)=>!active(j)?'':'<option value="'+j+'" '+(i==j?'selected':'')+'>' +a[1]+' · '+stockLabel(j)+'</option>').join('')+'<option value="'+P.length+'" '+(i==P.length?'selected':'')+'>+ Add product</option></select>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total stock including confirmed sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><strong>Product photos</strong><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map((a,j)=>!active(j)?'':'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
+ paint('<button onclick="goToPage(&quot;stock&quot;)">← Products</button><h2>'+(P[i]?'Edit product':'Add product')+'</h2><form id=editor>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total units including past sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><details id=photoPanel><summary>Product photos</summary><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div></details>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select><details id=optionsPanel><summary>Variants & specifications</summary>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea></details>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map((a,j)=>!active(j)?'':'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
  for(let [k,val] of Object.entries({title:p[1],variants:v.variants||'',photos:v.photos||'',specs:v.specs||'',price:p[2],stock:v.stock??'',condition:v.condition||'',color:v.color||'',pairs:v.pairs||'',choices:v.choices||'',cat:p[3],brand:p[5]||'',image:p[0],storage:p[6]||0}))if(editor.elements[k])editor.elements[k].value=val
+ if(v.variants)optionsPanel.open=true
  inventory(i,p,v)
  editor.onsubmit=async e=>{e.preventDefault();if(editor.querySelector("#upload").disabled)return;let entry=Object.fromEntries(new FormData(editor));for(let k of ['price','stock','cat','storage'])if(k in entry)entry[k]=+entry[k]
  let vs=variants(entry),computer=[1,2,5].includes(entry.cat||p[3])
@@ -133,21 +124,16 @@ async function management(query="",filter=0,start=0){
  const x=cache
  live.held=reserved(x.orders)
  const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:active(i)?remaining(i):0}))
- let units=0,spent=0,paid=0
- for(const t of x.ledger){spent+=t.cost*t.qty;units+=t.qty;if(rows[t.i])rows[t.i].bought+=t.qty}
+
+ for(const t of x.ledger){if(rows[t.i])rows[t.i].bought+=t.qty}
  for(const o of x.orders){
   if(['Pending','Cancelled'].includes(o.status))continue
-  if(o.paid)paid+=o.total
+
   for(const l of o.lines)if(rows[l.i])rows[l.i][o.paid?'sold':'held']+=l.qty
  }
- const total=k=>rows.reduce((s,r)=>s+(isFinite(r[k])?r[k]:0),0)
- const metric=(n,label)=>'<b>'+n+'<small>'+label+'</small></b>'
- paint(`<h2>Shop management</h2>
- <div class=tools><button onclick="admin(P.length)">+ Product</button><button onclick="admin()">Edit catalog</button><button onclick="goToPage(&quot;orders&quot;)">Orders & payments</button></div>
- <div class=metrics>${metric(units,'Purchased')+metric(total('sold'),'Paid units')+metric(total('held'),'Reserved unpaid')+metric(total('left'),'Available · counted')+metric(money(spent),'Stock purchases')+metric(money(paid),'Received incl. delivery')}</div>
- <details><summary>Purchase history</summary>${x.ledger.map(t=>'<p>'+esc(t.date.slice(0,10)+' · '+t.title+' '+t.sku)+'<br>'+t.qty+' × '+money(t.cost)+' · '+esc(t.supplier)+'</p>').join('')||'No purchases recorded.'}</details>
- <h3>Inventory</h3><input id=lookup type=search placeholder="Search products">
- <select id=stockView><option>Active inventory</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option><option>Hidden</option><option>Archived</option></select>
+ paint(`<div class=row><h2>Products & stock</h2><button class=black onclick="admin(P.length)">+ Add product</button></div>
+ <div class=filters><input id=lookup type=search placeholder="Search products">
+ <select id=stockView><option>Active inventory</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option><option>Hidden</option><option>Archived</option></select></div>
  <div id=stockRows></div><div class=tools><button id=prevStock>Previous</button><small id=pageStock></small><button id=nextStock>Next</button></div>`)
  lookup.value=query;stockView.selectedIndex=filter
  let page=start
@@ -155,22 +141,50 @@ async function management(query="",filter=0,start=0){
   const list=rows.filter(r=>r.title.toLowerCase().includes(lookup.value.toLowerCase())&&(stockView.selectedIndex===6?!active(r.i):active(r.i)&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left),cache.states[r.i]==='hidden'][stockView.selectedIndex]))
   page=Math.min(page,Math.max(0,Math.ceil(list.length/6)-1))
   stockRows.dataset.page=page
-  stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>`<div class=item><img class=thumb alt="" src="${esc(cover(r.i))}"><strong>${esc(r.title)}</strong> <small>${cache.states[r.i]||'active'}</small><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held} · Available ${active(r.i)&&isFinite(r.left)?r.left:'—'}</p><div class=tools ${active(r.i)?'':'hidden'}><button onclick="admin(${r.i})">Edit</button><button onclick="receive(${r.i})">${isFinite(r.left)?'+ Purchase':'Set opening count'}</button>${isFinite(r.left)&&r.left>0?'<button onclick="receive('+r.i+',true)">Record sale</button>':''}</div>${stateButtons(r.i)}</div>`).join('')||'No matches'
+  stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>{
+   const i=r.i,counted=isFinite(r.left)
+   return `<div class="item productRow"><div class=productInfo><img class=thumb alt="" src="${esc(cover(i))}"><div><strong>${esc(r.title)}</strong>
+   <div>${money(P[i][2])} · ${active(i)?stockLabel(i):'Archived'} ${cache.states[i]==='hidden'?'· Hidden':''}</div></div></div>
+   <div class=tools>
+   ${active(i)?`${counted&&r.left>0?'<button class=black onclick="receive('+i+',true)">Sell</button>':''}
+   <button onclick="receive(${i})">${counted?'Restock':'Set stock'}</button>
+   <button onclick="admin(${i})">Edit</button>`:''}
+   <details><summary>More</summary><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held}</p>${stateButtons(i)}</details>
+   </div></div>`
+  }).join('')||'No matches'
   prevStock.disabled=!page;nextStock.disabled=(page+1)*6>=list.length
   pageStock.textContent=list.length?'Page '+(page+1)+' of '+Math.ceil(list.length/6):''
  }
  lookup.oninput=stockView.onchange=()=>{page=0;draw()}
  prevStock.onclick=()=>{page--;draw()};nextStock.onclick=()=>{page++;draw()};draw()
 }
+function openingCount(i){
+ paint(`<h2>Set stock</h2><form id=countForm><strong>${esc(P[i][1])}</strong><p>How many units are available now?</p>
+ <input type=number name=qty min=0 required><button class=black>Save stock</button></form><button onclick="management()">Cancel</button>`)
+ countForm.onsubmit=async e=>{
+  e.preventDefault()
+  const [image,title,price,cat]=P[i]
+  const stock=+e.target.elements.qty.value+(live.held[i+':']||0)
+  const entry={image,title,price,cat,...data[i],stock}
+  const r=await fetch('/catalog',{method:'PUT',headers:{'X-Catalog-Version':catalogVersion,Authorization:'Bearer '+key},body:JSON.stringify({...data,[i]:entry})})
+  if(!r.ok)return alert('Could not save. Refresh inventory and retry.')
+  await reloadData();management()
+ }
+}
 function receive(i,sale=false){
- if(!isFinite(remaining(i)))return admin(i)
+ if(!isFinite(remaining(i)))return openingCount(i)
  const vs=variants(data[i]),ref=crypto.randomUUID()
  paint(`<h2>${sale?'Paid walk-in sale':'Record purchase'}</h2><p>${esc(P[i][1])}</p>
- <form id=receiveForm>Variant<select name=sku>${vs.map(v=>'<option>'+esc(v.sku)+'</option>').join('')||'<option value="">Standard</option>'}</select>
- Units ${sale?'sold':'received'}<input name=qty type=number required min=1 max=100000>
+ <form id=receiveForm><div ${vs.length?'':'hidden'}>Variant<select name=sku>${vs.map(v=>'<option>'+esc(v.sku)+'</option>').join('')||'<option value="">Standard</option>'}</select></div>
+ Units ${sale?'sold':'received'}<input name=qty type=number required value=1 min=1 max=100000>
  ${sale?'Sale price':'Cost'} per unit in RWF<input name=cost type=number required min="${sale?1:0}">
  ${sale?'':'Supplier or reference<input name=supplier maxlength=100>'}
  <button class=black>${sale?'Record payment & deduct stock':'Add to stock'}</button></form><button onclick="goToPage(&quot;stock&quot;)">Back</button>`)
+ if(sale){
+  const f=receiveForm.elements
+  f.sku.onchange=()=>{f.cost.value=vs.find(t=>t.sku===f.sku.value)?.price??P[i][2]}
+  f.sku.onchange()
+ }
  receiveForm.onsubmit=async e=>{
   e.preventDefault()
   const btn=e.target.querySelector('button'),b=Object.fromEntries(new FormData(e.target))
@@ -219,11 +233,13 @@ function paint(html){
 }
 function navigate(){
  if(!ready)return
- const id=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'overview'
+ const id=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'stock'
  menu.querySelectorAll('a').forEach(a=>a.classList.toggle('chosen',a.hash==='#'+id))
+ extraMenu.open=!!extraMenu.querySelector('a.chosen')&&innerWidth>760
  pages[id][1]()
 }
-menu.innerHTML=Object.entries(pages).map(([id,[label]])=>'<a href="#'+id+'">'+label+'</a>').join('')
+const navItem=id=>'<a href="#'+id+'">'+pages[id][0]+'</a>'
+menu.innerHTML=['stock','orders','overview'].map(navItem).join('')+'<details id=extraMenu><summary>More tools</summary>'+['reports','purchases','expenses','customers','photos','settings'].map(navItem).join('')+'</details>'
 menu.onclick=e=>{if(e.target.hash===location.hash)navigate()}
 window.onhashchange=navigate
 async function api(op,body={},id){
@@ -324,7 +340,7 @@ function photos(){
  let limit=12
  function draw(){
   const ids=P.map((_,i)=>i).filter(i=>active(i)&&P[i][1].toLowerCase().includes(photoSearch.value.toLowerCase()))
-  photoRows.innerHTML=ids.slice(0,limit).map(i=>`<div class=item><img class=thumb src="${esc(cover(i))}" alt=""><strong>${esc(P[i][1])}</strong><br><button onclick="admin(${i});gallery.scrollIntoView({block:'center'})">Manage photos</button></div>`).join('')||'No matches.'
+  photoRows.innerHTML=ids.slice(0,limit).map(i=>`<div class=item><img class=thumb src="${esc(cover(i))}" alt=""><strong>${esc(P[i][1])}</strong><br><button onclick="admin(${i});photoPanel.open=true;gallery.scrollIntoView({block:'center'})">Manage photos</button></div>`).join('')||'No matches.'
   morePhotos.hidden=limit>=ids.length
  }
  photoSearch.oninput=()=>{limit=12;draw()};morePhotos.onclick=()=>{limit+=12;draw()};draw()

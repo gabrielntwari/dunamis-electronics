@@ -229,12 +229,12 @@ test('included VAT splits the discounted total without increasing the amount due
  const render=new Function(readFileSync('public/receipt.js','utf8')+'\nreturn receiptMarkup')()
  const order={date:'2026-12-26',status:'Delivered',paid:true,lines:[{title:'Phone',qty:1,price:120000}],subtotal:120000,discount:5000,fee:3000,total:118000}
  const html=render(order)
- assert.match(html,/Total excluding VAT<\/div><strong>100,000</)
- assert.match(html,/VAT \(18%\)<\/div><strong>18,000</)
+ assert.match(html,/Subtotal excluding VAT<\/div><strong>97,458</)
+ assert.match(html,/VAT \(18%\)<\/div><strong>17,542</)
  assert.match(html,/Total paid incl. VAT<\/div><strong>118,000 RWF/)
  const rounded=render({...order,fee:3001,total:118001})
- assert.match(rounded,/100,001</)
- assert.match(rounded,/18,000</)
+ assert.match(rounded,/Delivery<\/div><strong>3,001</)
+ assert.match(rounded,/17,542</)
 })
 
 test('only admins can remove a sale, restoring stock once and retaining an audit record',async()=>{
@@ -261,5 +261,7 @@ test('pickup subtotal excludes included VAT without duplicating the net total',(
  assert.match(html,/Subtotal excluding VAT<\/div><strong>117,458</)
  assert.match(html,/VAT \(18%\)<\/div><strong>21,142</)
  assert.match(html,/138,600 RWF/)
- assert.doesNotMatch(html,/Total excluding VAT|Delivery/)
+ assert.doesNotMatch(html,/Total excluding VAT/)
+ assert.match(html,/<td>117,458<\/td><td><strong>117,458</)
+ assert.match(html,/Delivery<\/div><strong>0</)
 })

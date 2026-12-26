@@ -1,0 +1,346 @@
+const cats=['All products','Phones','Computers','Pods','Wearables','Tablets','Chargers','Speakers','Cases & pochettes','Headsets','Screen protectors','TVs','Stands','Power banks']
+const money=n=>n.toLocaleString('en-US')+' RWF'
+function cover(i){return data[i]?.cover||'/'+P[i][0]+'.webp'}
+function remaining(i){
+ const vs=variants(data[i])
+ return vs.length?vs.reduce((n,t)=>n+Math.max(0,t.stock-(live.held[i+':'+t.sku]||0)),0):available(i,{})
+}
+function stockLabel(i){
+ const n=remaining(i)
+ return n===Infinity?'Confirm stock':n+' available'+(n?'':' · Sold out')
+}
+function inventory(i,p,v){
+ const form=document.getElementById('editor'),fields=form.elements
+ const picker=form.querySelector('select'),search=document.getElementById('findItem')
+ search.oninput=()=>{
+  for(const o of picker.options)o.hidden=!o.text.toLowerCase().includes(search.value.toLowerCase())
+  const hits=[...picker.options].filter(o=>!o.hidden)
+  document.getElementById('hits').replaceChildren(...hits.slice(0,6).map(o=>{
+   const b=document.createElement('button')
+   b.type='button';b.textContent=o.text;b.onclick=()=>admin(+o.value);return b
+  }))
+  if(!search.value)document.getElementById('hits').replaceChildren()
+ }
+ const sync=()=>{
+  const vs=variants({variants:fields.variants.value})
+  fields.stock.readOnly=!!vs.length
+  if(vs.length)fields.stock.value=vs.reduce((n,t)=>n+t.stock,0)
+ }
+ fields.variants.oninput=sync;sync()
+ const gallery=form.querySelector('#gallery'),upload=form.querySelector('#upload'),save=form.querySelector('.black')
+ const urls=()=>fields.photos.value.split('\n').map(s=>s.trim()).filter(s=>/^https:\/\/|^\/[^/]/.test(s))
+ function draw(){
+  const id=fields.image?.value||p[0],fallback='/'+id+'.webp'
+  const all=unique([fallback,...(pictures[id]||[]),...urls()])
+  if(!all.includes(fields.cover.value))fields.cover.value=''
+  gallery.replaceChildren(...all.map(url=>{
+   const b=document.createElement('button'),img=new Image()
+   b.type='button';img.referrerPolicy='no-referrer';img.src=url
+   const current=url===(fields.cover.value||fallback)
+   b.setAttribute('aria-pressed',current);b.append(img,current?'Main':'Select')
+   b.onclick=()=>{fields.cover.value=url===fallback?'':url;draw()}
+   return b
+  }))
+ }
+ fields.cover.value=v.cover||'';fields.photos.oninput=draw
+ if(fields.image)fields.image.onchange=draw
+ draw()
+ upload.onchange=async()=>{
+  save.disabled=upload.disabled=true
+  const status=form.querySelector('#photoStatus')
+  try{
+   for(const file of upload.files){
+    status.textContent='Uploading…'
+    if(file.size>20000000)throw Error('Choose files under 20 MB.')
+    const img=await createImageBitmap(file),canvas=document.createElement('canvas')
+    const scale=Math.min(1,1400/Math.max(img.width,img.height))
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale))
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.85))
+    if(!blob||blob.size>3000000)throw Error('Try a smaller photo.')
+    const r=await fetch('/catalog?photo=new',{method:'PUT',headers:{Authorization:'Bearer '+key},body:blob})
+    if(!r.ok)throw Error('Upload failed. Check your login and retry.')
+    const {url}=await r.json()
+    fields.photos.value=[...urls(),url].join('\n')
+    if(!fields.cover.value)fields.cover.value=url
+    draw()
+   }
+   status.textContent='Uploaded. Choose a main photo and save to publish.'
+  }catch(e){status.textContent=e.message}
+  finally{save.disabled=upload.disabled=false;upload.value=''}
+ }
+}
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const unique=a=>[...new Set(a)]
+const list=s=>s.split(',').map(v=>v.trim()).filter(Boolean)
+let catalogVersion='empty',data={},key='',ready=false
+async function admin(i=0){
+ if(!ready)return alert('Catalog unavailable')
+ let v=data[i]||{},p=P[i]||['101','',0,1]
+ paint('<h2>Product editor</h2><button class=black onclick="goToPage(&quot;stock&quot;)">Shop management</button><button onclick="goToPage(&quot;orders&quot;)">Orders, sales & discounts ↗</button><br><br><button onclick="admin(P.length)">+ Add product</button><form id=editor><h3>Inventory & photos</h3><input type=search id=findItem placeholder="Find a product"><div id=hits></div><select onchange="admin(+this.value)">'+P.map((a,j)=>'<option value="'+j+'" '+(i==j?'selected':'')+'>' +a[1]+' · '+stockLabel(j)+'</option>').join('')+'<option value="'+P.length+'" '+(i==P.length?'selected':'')+'>+ Add product</option></select>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total stock including confirmed sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><strong>Product photos</strong><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
+ for(let [k,val] of Object.entries({title:p[1],variants:v.variants||'',photos:v.photos||'',specs:v.specs||'',price:p[2],stock:v.stock??'',condition:v.condition||'',color:v.color||'',pairs:v.pairs||'',choices:v.choices||'',cat:p[3],brand:p[5]||'',image:p[0],storage:p[6]||0}))if(editor.elements[k])editor.elements[k].value=val
+ inventory(i,p,v)
+ editor.onsubmit=async e=>{e.preventDefault();if(editor.querySelector("#upload").disabled)return;let entry=Object.fromEntries(new FormData(editor));for(let k of ['price','stock','cat','storage'])if(k in entry)entry[k]=+entry[k]
+ let vs=variants(entry),computer=[1,2,5].includes(entry.cat||p[3])
+ if(vs.some(t=>!t.color||!Number.isSafeInteger(t.price)||t.price<1||!Number.isSafeInteger(t.stock)||t.stock<0||(computer?!(+t.r>0&&+t.s>0):!!(t.r||t.s))||t.url&&!t.url.startsWith('https://'))||new Set(vs.map(t=>t.sku)).size!==vs.length)return alert('Check each unique variant, price, stock and optional photo.')
+ if(vs.length){entry.price=Math.min(...vs.map(t=>t.price));entry.stock=vs.reduce((n,t)=>n+t.stock,0);entry.color=unique(vs.map(t=>t.color)).join(', ')}
+ entry.pairs=entry.pairs.trim();entry.choices=entry.choices.trim()
+ if(entry.pairs&&!/^\d+(?:\.\d+)?\/\d+(?:,\s*\d+(?:\.\d+)?\/\d+)*$/.test(entry.pairs))return alert('Use RAM/storage pairs like 4/64, 6/128')
+ if(entry.color&&!list(entry.color).length)return alert('Enter a color')
+ if(entry.choices&&entry.choices.split('\n').some(l=>!/^[- A-Za-z0-9]+:[^:]+$/.test(l)||!list(l.split(':')[1]).length))return alert('Enter one option per line, like Power: 20 W, 30 W')
+ if(/[<>&"']/u.test(entry.title+entry.color)||!entry.title.trim())return alert('Use plain text without quotes, angle brackets or ampersands.')
+ let r=await fetch('/catalog',{method:'PUT',headers:{'X-Catalog-Version':catalogVersion,Authorization:'Bearer '+key},body:JSON.stringify({...data,[i]:entry})});if(!r.ok)return alert('Save failed. Reload and retry.');await reloadData();location.hash='stock';navigate()}
+}
+async function orders(){
+ let all=(await (await fetch('/orders',{headers:{Authorization:'Bearer '+key}})).json())
+ paint('<h2>Order log</h2><p>Record confirmed SMS and WhatsApp orders here.</p><form id=orderForm><input required maxlength=120 name=summary placeholder="Reference, items and total"><button class=black>Add order</button></form><div id=log></div><button onclick="admin()">Back to products</button>')
+ async function save(){let r=await fetch('/orders',{method:'PUT',headers:{Authorization:'Bearer '+key},body:JSON.stringify(all)});if(r.ok)orders();else alert('Save failed')}
+ orderForm.onsubmit=e=>{e.preventDefault();all.unshift({text:orderForm.elements.summary.value,status:'Pending'});save()}
+ all.forEach(o=>{let row=document.createElement('div');row.className='row';row.textContent=o.text;let sel=document.createElement('select');for(let t of ['Pending','Paid','Delivered','Cancelled'])sel.add(new Option(t,t));sel.value=o.status;sel.onchange=()=>{o.status=sel.value;save()};row.append(sel);log.append(row)})
+}
+const regions={Kigali:'Gasabo,Kicukiro,Nyarugenge',Eastern:'Bugesera,Gatsibo,Kayonza,Kirehe,Ngoma,Nyagatare,Rwamagana',Western:'Karongi,Ngororero,Nyabihu,Nyamasheke,Rubavu,Rusizi,Rutsiro',Northern:'Burera,Gakenke,Gicumbi,Musanze,Rulindo',Southern:'Gisagara,Huye,Kamonyi,Muhanga,Nyamagabe,Nyanza,Nyaruguru,Ruhango'}
+const stages=['Pending','Confirmed','Shipped','Delivered','Cancelled']
+const normSize=x=>String(x||'').replace(/\s*GB$/i,'').replace(/^(\d+)\s*TB$/i,(_,n)=>String(+n*1024))
+function variants(a){
+ return (a?.variants||'').split('\n').filter(s=>s.trim()).map(l=>{
+ let [color,r,s,p,n,url]=l.split('|').map(x=>x.trim())
+ return {color,r:normSize(r),s:normSize(s),price:+p,stock:+n,url,sku:[color,normSize(r),normSize(s)].join('|')}
+ })
+}
+function offer(a,v,price){
+ const choices=variants(a)
+ if(choices.length)return choices.find(t=>t.color===v.Color&&t.r===normSize(v.RAM)&&t.s===normSize(v.Storage))
+ return {sku:'',price:a?.price??price,stock:a?.stock}
+}
+function reserved(orders){
+ let held={}
+ for(let o of orders)if(!['Pending','Cancelled'].includes(o.status))for(let l of o.lines){let k=l.i+':'+l.sku;held[k]=(held[k]||0)+l.qty}
+ return held
+}
+function available(i,v){
+ let t=offer(data[i],v,P[i][2])
+ if(!t)return 0
+ return t.stock==null?Infinity:Math.max(0,t.stock-(live.held[i+':'+t.sku]||0))
+}
+function totals(q){return '<div class=item>Items · '+money(q.subtotal)+'<br>Delivery · '+(q.fee==null?'Quote required':money(q.fee))+'<br>Discount · −'+money(q.discount)+'<h3>'+(q.paid?'Paid total':'Estimated total')+' · '+money(q.total)+'</h3></div>'}
+function orderLines(o){return o.lines.map(l=>'<p>'+l.qty+' × '+esc(l.title)+' · '+money(l.price*l.qty)+'<br>'+esc(Object.entries(l.v).map(([a,b])=>a+' '+b).join(', '))+'</p>').join('')}
+function delivery(o){return esc([o.region,o.district,o.address].filter(Boolean).join(' · '))}
+async function management(){
+ const x=cache
+ live.held=reserved(x.orders)
+ const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:remaining(i)}))
+ let units=0,spent=0,paid=0
+ for(const t of x.ledger){spent+=t.cost*t.qty;units+=t.qty;if(rows[t.i])rows[t.i].bought+=t.qty}
+ for(const o of x.orders){
+  if(['Pending','Cancelled'].includes(o.status))continue
+  if(o.paid)paid+=o.total
+  for(const l of o.lines)if(rows[l.i])rows[l.i][o.paid?'sold':'held']+=l.qty
+ }
+ const total=k=>rows.reduce((s,r)=>s+(isFinite(r[k])?r[k]:0),0)
+ const metric=(n,label)=>'<b>'+n+'<small>'+label+'</small></b>'
+ paint(`<h2>Shop management</h2>
+ <div class=tools><button onclick="admin(P.length)">+ Product</button><button onclick="admin()">Edit catalog</button><button onclick="goToPage(&quot;orders&quot;)">Orders & payments</button></div>
+ <div class=metrics>${metric(units,'Purchased')+metric(total('sold'),'Paid units')+metric(total('held'),'Reserved unpaid')+metric(total('left'),'Available · counted')+metric(money(spent),'Stock purchases')+metric(money(paid),'Received incl. delivery')}</div>
+ <details><summary>Purchase history</summary>${x.ledger.map(t=>'<p>'+esc(t.date.slice(0,10)+' · '+t.title+' '+t.sku)+'<br>'+t.qty+' × '+money(t.cost)+' · '+esc(t.supplier)+'</p>').join('')||'No purchases recorded.'}</details>
+ <h3>Inventory</h3><input id=lookup type=search placeholder="Search products">
+ <select id=stockView><option>All products</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option></select>
+ <div id=stockRows></div><div class=tools><button id=prevStock>Previous</button><small id=pageStock></small><button id=nextStock>Next</button></div>`)
+ let page=0
+ function draw(){
+  const list=rows.filter(r=>r.title.toLowerCase().includes(lookup.value.toLowerCase())&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left)][stockView.selectedIndex])
+  stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>`<div class=item><img class=thumb alt="" src="${esc(cover(r.i))}"><strong>${esc(r.title)}</strong><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held} · Available ${isFinite(r.left)?r.left:'—'}</p><div class=tools><button onclick="admin(${r.i})">Edit</button><button onclick="receive(${r.i})">${isFinite(r.left)?'+ Purchase':'Set opening count'}</button>${isFinite(r.left)&&r.left>0?'<button onclick="receive('+r.i+',true)">Record sale</button>':''}</div></div>`).join('')||'No matches'
+  prevStock.disabled=!page;nextStock.disabled=(page+1)*6>=list.length
+  pageStock.textContent=list.length?'Page '+(page+1)+' of '+Math.ceil(list.length/6):''
+ }
+ lookup.oninput=stockView.onchange=()=>{page=0;draw()}
+ prevStock.onclick=()=>{page--;draw()};nextStock.onclick=()=>{page++;draw()};draw()
+}
+function receive(i,sale=false){
+ if(!isFinite(remaining(i)))return admin(i)
+ const vs=variants(data[i]),ref=crypto.randomUUID()
+ paint(`<h2>${sale?'Paid walk-in sale':'Record purchase'}</h2><p>${esc(P[i][1])}</p>
+ <form id=receiveForm>Variant<select name=sku>${vs.map(v=>'<option>'+esc(v.sku)+'</option>').join('')||'<option value="">Standard</option>'}</select>
+ Units ${sale?'sold':'received'}<input name=qty type=number required min=1 max=100000>
+ ${sale?'Sale price':'Cost'} per unit in RWF<input name=cost type=number required min="${sale?1:0}">
+ ${sale?'':'Supplier or reference<input name=supplier maxlength=100>'}
+ <button class=black>${sale?'Record payment & deduct stock':'Add to stock'}</button></form><button onclick="goToPage(&quot;stock&quot;)">Back</button>`)
+ receiveForm.onsubmit=async e=>{
+  e.preventDefault()
+  const btn=e.target.querySelector('button'),b=Object.fromEntries(new FormData(e.target))
+  btn.disabled=true
+  if(await api(sale?'counter':'purchase',{...b,i,ref,qty:+b.qty,cost:+b.cost})){
+   await reloadData();location.hash='stock';navigate()
+  }else btn.disabled=false
+ }
+}
+async function dashboard(config=false){
+ let x=cache
+ adminOrders=x.orders
+ const paid=x.orders.filter(o=>o.paid&&o.status!=='Cancelled'),sold=reserved(x.orders),popular={},low=[]
+ for(let o of paid)for(let l of o.lines)popular[l.title]=(popular[l.title]||0)+l.qty
+ for(let [i,a] of Object.entries(data))for(let v of (variants(a).length?variants(a):[{stock:a.stock,sku:''}])){let n=v.stock-(sold[i+':'+v.sku]||0);if(n<=3)low.push(esc(a.title+' '+v.sku+' · '+n))}
+ paint(`<h2>Orders & payments</h2><button onclick="goToPage(&quot;stock&quot;)">Shop management</button><h3>${money(paid.reduce((s,o)=>s+o.total,0))} paid orders</h3><p>${x.orders.length} orders · ${paid.length} paid</p><details><summary>Top sellers</summary>${Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>esc(k)+' × '+n).join('<br>')||'No paid sales'}</details><details><summary>Low stock (${low.length})</summary>${low.join('<br>')}</details><details><summary>Delivery & discounts</summary><form id=prefs>${Object.keys(regions).map(k=>k+'<input placeholder="Quote required" type=number min=0 name="'+k+'" value="'+(x.settings.fees[k]??'')+'">').join('')}Discount codes and percentages<textarea name=coupons placeholder="WELCOME 10">${esc(Object.entries(x.settings.codes).map(a=>a.join(' ')).join('\n'))}</textarea><button class=black>Save settings</button></form></details><button onclick="admin()">Edit catalog</button> <button onclick="orders()">Manual order log</button><h3>Order requests</h3><p>Confirm stock and price with the buyer. Confirmed orders reduce inventory. Mark paid only after checking MoMo.</p>${x.orders.map((o,j)=>`<details><summary>${o.status} · ${esc(o.name)} · ${money(o.total)}</summary>#${o.id} · ${o.date.slice(0,10)}<p>${esc(o.phone)} · ${delivery(o)}</p>${orderLines(o)}${totals(o)}<form onsubmit="event.preventDefault();updateOrder(this,${j})">Delivery charge (RWF)<input name=finalFee type=number min=0 placeholder="Quote required" value="${o.fee??''}"><select name=stage>${stages.map(s=>'<option '+(o.status===s?'selected':'')+'>'+s+'</option>').join('')}</select><select name=payment><option>Unpaid</option><option ${o.paid?'selected':''}>Paid</option></select><button class=black>Update order</button></form></details>`).join('')||'No orders yet.'}`)
+
+ if(config){
+  const form=document.getElementById('prefs')
+  panel.replaceChildren(form)
+  form.insertAdjacentHTML('beforebegin','<h2>Delivery fees & discounts</h2><p>Enter delivery fees in RWF. Leave blank to quote individually.</p>')
+ }
+ prefs.onsubmit=async e=>{e.preventDefault();let fees={},codes={}
+ for(let [k,v] of new FormData(prefs)){if(k==='coupons'){for(let l of v.trim().split('\n').filter(Boolean)){let m=l.trim().match(/^([A-Za-z0-9_-]+) +(\d+)$/);if(!m)return alert('Use CODE 10 per line');codes[m[1].toUpperCase()]=+m[2]}}else if(v)fees[k]=+v}
+ if(await api('settings',{fees,codes})){cache.settings={fees,codes};alert('Settings saved')}}
+}
+async function updateOrder(f,j){if(await api('status',{fee:f.elements.finalFee.value,status:f.elements.stage.value,paid:f.elements.payment.value==='Paid'},adminOrders[j].id)){await reloadData();dashboard()}}
+
+const brandsList=['Apple','Samsung','Google','Tecno','Infinix','Motorola','Huawei']
+let P=[],base=0,cache,adminOrders=[],live={held:{}},pictures={}
+const panel=document.getElementById('panel')
+const pages={
+ overview:['Overview',overview],
+ stock:['Products & stock',management],
+ orders:['Orders & delivery',dashboard],
+ purchases:['Purchases & suppliers',purchases],
+ expenses:['Expenses',expenses],
+ customers:['Customers',customers],
+ photos:['Photos',photos],
+ reports:['Sales & profit',reports],
+ settings:['Store settings',()=>dashboard(true)]
+}
+function paint(html){
+ panel.innerHTML=html
+ window.scrollTo(0,0)
+}
+function navigate(){
+ if(!ready)return
+ const id=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'overview'
+ menu.querySelectorAll('a').forEach(a=>a.classList.toggle('chosen',a.hash==='#'+id))
+ pages[id][1]()
+}
+menu.innerHTML=Object.entries(pages).map(([id,[label]])=>'<a href="#'+id+'">'+label+'</a>').join('')
+menu.onclick=e=>{if(e.target.hash===location.hash)navigate()}
+window.onhashchange=navigate
+async function api(op,body={},id){
+ try{
+  const r=await fetch('/shop',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op,body,id}),redirect:'error'})
+  if(r.status===403)throw Error('Check your admin key.')
+  const x=await r.json()
+  if(!r.ok)throw Error(x.error||'Please retry.')
+  return x
+ }catch(e){if(!ready)throw e;alert(e.message);return null}
+}
+async function reloadData(){
+ const [x,r]=await Promise.all([api('inventory'),fetch('/catalog',{cache:'no-store'})])
+ if(!x||!r.ok)throw Error('Could not load inventory. Please refresh.')
+ const items=await r.json()
+ catalogVersion=r.headers.get('X-Catalog-Version')||'empty'
+ cache=x;data=items;P=x.products;base=P.length
+ for(const [i,v] of Object.entries(data)){
+  if(!/^\d+$/.test(i))continue
+  const p=P[i]
+  P[i]=p?[p[0],v.title,v.price,p[3],0,p[5],p[6]]:[v.image,v.title,v.price,v.cat,0,v.brand,v.storage]
+ }
+ live.held=reserved(x.orders)
+}
+loginForm.onsubmit=async e=>{
+ e.preventDefault()
+ const button=e.target.querySelector('button')
+ key=e.target.elements.secret.value.trim()
+ button.disabled=true;errorText.textContent=''
+ try{
+  await reloadData()
+  pictures=await fetch('/views.json').then(r=>r.json()).catch(()=>({}))
+  ready=true;loginForm.reset();gate.hidden=true;workspace.hidden=false;navigate()
+ }catch(e){key='';errorText.textContent=e.message}
+ finally{button.disabled=false}
+}
+logout.onclick=()=>{key='';location.replace('/admin')}
+window.addEventListener('pagehide',()=>{key='';workspace.hidden=true})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+sync.onclick=async()=>{try{await reloadData();navigate()}catch(e){alert(e.message)}}
+const day=d=>new Date(new Date(d).getTime()+7200000).toISOString().slice(0,10)
+const paidOrders=()=>cache.orders.filter(o=>o.paid&&o.status!=='Cancelled')
+const sum=(list,f)=>list.reduce((n,t)=>n+f(t),0)
+const metrics=values=>'<div class=metrics>'+values.map(([label,value])=>'<b>'+value+'<small>'+label+'</small></b>').join('')+'</div>'
+function overview(){
+ const paid=paidOrders(),stock=P.map((_,i)=>remaining(i)),pending=cache.orders.filter(o=>o.status==='Pending')
+ const trend=Array.from({length:7},(_,j)=>{
+  const date=day(Date.now()-(6-j)*86400000)
+  return [date,sum(paid.filter(o=>day(o.date)===date),o=>o.total)]
+ })
+ const high=Math.max(...trend.map(t=>t[1]),1)
+ paint(`<h2>Overview</h2><div class=tools><button class=black onclick="admin(P.length)">+ Add product</button><button onclick="goToPage(&quot;stock&quot;)">Record sale or purchase</button></div>
+ ${metrics([['Paid orders · today',money(trend[6][1])],['Pending requests',pending.length],['Available units',sum(stock.filter(Number.isFinite),n=>n)],['Uncounted products',stock.filter(n=>!isFinite(n)).length]])}
+ <div class=split><div class=card><small>SALES · LAST 7 DAYS</small><h3>${money(sum(trend,t=>t[1]))}</h3>
+ <div class=chart>${trend.map(([date,n])=>`<a href="#reports" title="${date} · ${money(n)}" aria-label="${date} · ${money(n)}"><i style="height:${Math.round(n/high*135)}px"></i>${date.slice(-2)}</a>`).join('')}</div><p>Paid orders by order date · Kigali</p></div>
+ <div class=card><small>NEEDS ATTENTION</small><h3>${stock.filter(n=>n<=3).length} low or out of stock</h3>
+ ${P.map((p,i)=>stock[i]<=3?`<button onclick="admin(${i})">${esc(p[1])} · ${stock[i]}</button>`:'').filter(Boolean).slice(0,5).join('')||'<p>No counted products below four units.</p>'}<p><a href="#stock">View inventory →</a></p></div></div>
+ <h3>Recent orders</h3>${cache.orders.slice(0,5).map(o=>`<div class="item row"><strong>${esc(o.name)}</strong>${day(o.date)} · ${esc(o.status)} · ${money(o.total)} <a href="#orders">Review →</a></div>`).join('')||'No orders yet.'}`)
+}
+function purchases(){
+ const vendors=new Map()
+ for(const t of cache.ledger){
+  const name=t.supplier||'Unspecified'
+  vendors.set(name,(vendors.get(name)||0)+t.cost*t.qty)
+ }
+ paint(`<h2>Purchases & suppliers</h2><button class=black onclick="goToPage(&quot;stock&quot;)">Select a product to receive stock</button>
+ ${metrics([['Purchased units',sum(cache.ledger,t=>t.qty)],['Stock purchases',money(sum(cache.ledger,t=>t.qty*t.cost))]])}
+ <details><summary>Totals by supplier or reference</summary>${[...vendors].map(([name,n])=>'<p>'+esc(name)+' · '+money(n)+'</p>').join('')}</details>
+ ${cache.ledger.map(t=>`<div class=item><strong>${esc(t.title+' '+t.sku)}</strong><p>${day(t.date)} · ${esc(t.supplier)} · ${t.qty} × ${money(t.cost)}</p>${money(t.cost*t.qty)}</div>`).join('')||'No recorded purchases.'}`)
+}
+function expenses(){
+ const ref=crypto.randomUUID()
+ paint(`<h2>Operating expenses</h2><form id=expenseForm>Expense description<input required maxlength=100 name=label placeholder="Rent, delivery, supplies…">Amount in RWF<input type=number required min=1 name=amount><p>Stock purchases are tracked separately. Entries are recorded today.</p><button class=black>Record expense</button></form>
+ ${cache.expenses.map(t=>`<div class="item row">${day(t.date)} · ${esc(t.label)} <b>${money(t.amount)}</b></div>`).join('')}`)
+ expenseForm.onsubmit=async e=>{
+  e.preventDefault()
+  const f=e.target.elements
+  if(await api('expense',{ref,label:f.label.value,amount:+f.amount.value})){await reloadData();expenses()}
+ }
+}
+function customers(){
+ const groups=new Map()
+ for(const o of cache.orders.filter(o=>o.phone)){
+  if(!groups.has(o.phone))groups.set(o.phone,[])
+  groups.get(o.phone).push(o)
+ }
+ paint('<h2>Customers</h2><p>Order history grouped by phone number.</p><input id=customerSearch placeholder="Name or phone"><div id=customerRows></div>')
+ customerSearch.oninput=()=>{
+  customerRows.innerHTML=[...groups].filter(([phone,os])=>os.some(o=>(o.name+' '+phone).toLowerCase().includes(customerSearch.value.toLowerCase()))).map(([phone,os])=>`<details><summary>${esc(os[0].name)} · ${esc(phone)} · ${os.length} orders</summary>${os.map(o=>'<p>'+day(o.date)+' · '+esc(o.status)+' · '+money(o.total)+(o.paid?' paid':' unpaid')+'</p>').join('')}</details>`).join('')||'No matching customers.'
+ }
+ customerSearch.oninput()
+}
+function photos(){
+ paint('<h2>Product photos</h2><p>Choose a product to upload photos or select its main image.</p><input type=search id=photoSearch placeholder="Search products"><div id=photoRows></div><button id=morePhotos>Show more</button>')
+ let limit=12
+ function draw(){
+  const ids=P.map((_,i)=>i).filter(i=>P[i][1].toLowerCase().includes(photoSearch.value.toLowerCase()))
+  photoRows.innerHTML=ids.slice(0,limit).map(i=>`<div class=item><img class=thumb src="${esc(cover(i))}" alt=""><strong>${esc(P[i][1])}</strong><br><button onclick="admin(${i});gallery.scrollIntoView({block:'center'})">Manage photos</button></div>`).join('')||'No matches.'
+  morePhotos.hidden=limit>=ids.length
+ }
+ photoSearch.oninput=()=>{limit=12;draw()};morePhotos.onclick=()=>{limit+=12;draw()};draw()
+}
+function reports(){
+ paint(`<h2>Sales & profit</h2><div class=tools><label>Period<select id=spanPicker><option value=10>Daily</option><option selected value=7>Monthly</option><option value=4>Annual</option></select></label><label>Date in period<input type=date id=datePicker value="${day(Date.now())}"></label><button onclick="window.print()">Print report</button></div><div id=results></div>`)
+ function draw(){
+  if(!datePicker.value)return
+  const period=datePicker.value.slice(0,+spanPicker.value)
+  const match=t=>day(t.date).startsWith(period)
+  const paid=paidOrders().filter(match),sales=sum(paid,o=>o.total)
+  const purchases=sum(cache.ledger.filter(match),t=>t.qty*t.cost)
+  const costs=sum(cache.expenses.filter(match),t=>t.amount)
+  let goods=0,missing=0
+  for(const o of paid)for(const l of o.lines){
+   const receipts=cache.ledger.filter(t=>t.i===l.i&&t.sku===l.sku&&t.date<=o.date)
+   const count=sum(receipts,t=>t.qty)
+   if(count)goods+=l.qty*sum(receipts,t=>t.qty*t.cost)/count
+   else missing+=l.qty
+  }
+  results.innerHTML=`<h3>${period} · Kigali</h3>${metrics([['Paid revenue',money(sales)],['Paid orders',paid.length],['Stock purchases',money(purchases)],['Operating expenses',money(costs)],['Estimated cost of sales',missing?'Incomplete':money(Math.round(goods))],['Estimated profit',missing?'Incomplete':money(sales-Math.round(goods)-costs)]])}
+  <p>Paid sales include delivery and discounts, grouped by order date. Estimated profit subtracts operating expenses and the average recorded purchase cost per variant through each order date. Opening stock has no recorded cost.</p>
+  ${missing?'<p>Missing purchase costs for '+missing+' sold units. Profit is unavailable.</p>':''}
+  <h3>Paid sales</h3>${paid.map(o=>`<details><summary>${day(o.date)} · ${esc(o.name)} · ${money(o.total)}</summary>${orderLines(o)}${totals(o)}</details>`).join('')||'No paid sales in this period.'}`
+ }
+ spanPicker.onchange=datePicker.onchange=draw;draw()
+}
+
+function goToPage(id){if(location.hash==='#'+id)navigate();else location.hash=id}

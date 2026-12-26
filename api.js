@@ -46,7 +46,7 @@ if(op==='profile'&&who){
 if(admin&&['purchase','inventory'].includes(op)){
  const record=await db.get('catalog'),items=await record?.json()||{}
  const ledger=items._receipts||[]
- if(op==='inventory')return reply({ledger,orders})
+ if(op==='inventory')return reply({ledger,orders,settings,products:baseProducts,expenses:await get('expenses')||[]})
  const {i,sku,qty,cost,supplier,ref}=b
  if(!Number.isInteger(i)||!Number.isSafeInteger(qty)||qty<1||qty>100000||!Number.isSafeInteger(cost)||cost<0||cost>1e10||typeof supplier!=='string'||supplier.length>100||!/^[-\da-f]{36}$/.test(ref))return fail('Check purchase details.')
  if(ledger.some(t=>t.ref===ref))return reply({})
@@ -70,6 +70,14 @@ if(op==='review'&&who){
  if(!o||!o.lines.some(l=>l.i===b.i)||![1,2,3,4,5].includes(b.rating))return fail('Delivered purchases only')
  o.reviews??={};o.reviews[b.i]={rating:b.rating,comment:String(b.comment).slice(0,300)}
  return await save()?reply({}):conflict()
+}
+if(op==='expense'&&admin){
+ const {amount,label,ref}=b
+ if(!Number.isSafeInteger(amount)||amount<=0||amount>1e12||typeof label!=='string'||!label.trim()||label.length>100||!/^[-a-f0-9]{36}$/.test(ref))return fail('Check the expense and amount.')
+ const current=await db.get('expenses'),entries=await current?.json()||[]
+ if(entries.some(e=>e.ref===ref))return reply({})
+ entries.unshift({amount,label,ref,date:new Date().toISOString()})
+ return await db.put('expenses',JSON.stringify(entries),{onlyIf:current?{etagMatches:current.etag}:{etagDoesNotMatch:'*'}})?reply({}):fail('Expenses changed. Retry.')
 }
 if(op==='manage'&&admin)return reply({orders,settings})
 if(op==='settings'&&admin){

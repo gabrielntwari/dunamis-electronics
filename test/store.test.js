@@ -174,3 +174,12 @@ test('banner selection is admin-only and checkout discounts the exact variant',a
  assert.ok((await save(slides.map(s=>({...s,discount:0})))).ok)
  assert.equal((await (await request('shop',{op:'quote',token,body})).json()).total,160000)
 })
+test('banner supports adding, removing and clearing slides',async()=>{
+ for(const count of [5,2,1,0]){
+  const slides=Array.from({length:count},(_,i)=>({i,discount:5+i}))
+  const body={slides,auto:true,version:db.get('catalog')}
+  assert.ok((await request('shop',{op:'banner',body},true)).ok)
+  const view=await (await request('catalog',undefined,false,'GET')).json()
+  assert.deepEqual(view._banner.slides,slides)
+ }
+})

@@ -54,10 +54,10 @@ if(admin&&['purchase','inventory','productState','banner'].includes(op)){
  if(op==='banner'){
   const {slides,auto,version}=b
   if(version!==(record?.etag||'empty'))return fail('Catalog changed. Refresh and retry.')
-  if(typeof auto!=='boolean'||!Array.isArray(slides)||slides.length!==3)return fail('Choose three products.')
+  if(typeof auto!=='boolean'||!Array.isArray(slides))return fail('Invalid banner settings.')
   const ids=new Set()
   for(const {i,discount} of slides){
-   if(!Number.isInteger(i)||states[i]||(!baseProducts[i]&&!items[i])||ids.has(i))return fail('Choose three different visible products.')
+   if(!Number.isInteger(i)||states[i]||(!baseProducts[i]&&!items[i])||ids.has(i))return fail('Choose a different visible product for each slide.')
    if(!Number.isInteger(discount)||discount<0||discount>99)return fail('Use a discount from 0 to 99%.')
    ids.add(i)
   }

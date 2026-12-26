@@ -75,3 +75,5 @@ nav a,#extraMenu summary{font-size:12px;padding:8px 6px}
 #bannerForm .rotate input{width:18px;height:18px;margin:0}
 #bannerForm output{color:#154abd;font-weight:650;grid-column:1/-1}
 @media(max-width:520px){#bannerForm fieldset{grid-template-columns:100%}}
+#slideList fieldset button{grid-column:1/-1;justify-self:start;background:#fff1f1;color:#a42c34;padding:8px 12px}
+#slideList label{min-width:0}

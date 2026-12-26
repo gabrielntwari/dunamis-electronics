@@ -1,0 +1,16 @@
+{
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "name": "dunamis-electronics",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "check": "wrangler deploy --dry-run",
+    "storage": "wrangler r2 bucket create dunamis-electronics-store"
+  },
+  "private": true
+}

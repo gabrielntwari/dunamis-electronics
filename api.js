@@ -15,7 +15,46 @@ const who=typeof token==='string'&&/^[a-f0-9]{32}$/.test(token)?Array.from(new U
 const record=await db.get('sales'),orders=await record?.json()||[],settings=await get('settings')||{fees:{},codes:{}}
 const save=async()=>await db.put('sales',JSON.stringify(orders),{onlyIf:record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}})
 const conflict=()=>fail('Orders changed. Refresh and try again.')
-if(op==='public')return reply({fees:settings.fees,held:reserved(orders),reviews:orders.flatMap(o=>Object.entries(o.reviews||{}).map(([i,r])=>({i,...r})))})
+// Staff credentials are issued once. Only a digest is retained in private storage.
+const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).join('-')
+let cashier=null
+if(admin&&['staff','issue','revoke'].includes(op)){
+ const row=await db.get('employees'),employees=await row?.json()||[]
+ let credential
+ if(op==='issue'){
+  const name=String(b.name||'').trim()
+  if(!name||name.length>60)return fail('Enter a staff name.')
+  credential='staff-'+crypto.randomUUID()
+  employees.push({id:crypto.randomUUID(),name,hash:await digest(credential)})
+ }
+ if(op==='revoke'){
+  const index=employees.findIndex(e=>e.id===id)
+  if(index<0)return fail('Refresh the employee list.')
+  employees.splice(index,1)
+ }
+ if(op!=='staff'&&!await db.put('employees',JSON.stringify(employees),{onlyIf:row?{etagMatches:row.etag}:{etagDoesNotMatch:'*'}}))return fail('Employees changed. Refresh and retry.')
+ return reply({credential,employees:employees.map(({name,id})=>({name,id}))})
+}
+if(!admin&&['counter','inventory'].includes(op)){
+ const bearer=req.headers.get('Authorization')||''
+ if(bearer.startsWith('Bearer staff-')){
+  const hash=await digest(bearer.slice(7))
+  cashier=(await get('employees')||[]).find(e=>e.hash===hash)
+ }
+ if(!cashier)return reply({error:'Access denied'},403)
+ if(op==='inventory'){
+  const {_receipts,_states={},_banner,...productsById}=await get('catalog')||{}
+  return reply({cashier:cashier.name,products:baseProducts,productsById,states:_states,held:reserved(orders),orders:[],ledger:[]})
+ }
+}
+if(op==='public'){
+ const sales=new Map()
+ for(const order of orders)if(order.paid&&order.status!=='Cancelled'){
+  for(const l of order.lines)sales.set(l.i,(sales.get(l.i)||0)+l.qty)
+ }
+ const bestSellers=[...sales.keys()].sort((a,b)=>sales.get(b)-sales.get(a))
+ return reply({bestSellers,fees:settings.fees,held:reserved(orders),reviews:orders.flatMap(o=>Object.entries(o.reviews||{}).map(([i,r])=>({i,...r})))})
+}
 if(op==='mine'&&who)return reply({orders:orders.filter(o=>o.owner===who),profile:await get('profile/'+who)||{}})
 if(['register','signin'].includes(op)&&who){
  const email=String(b.email).trim().toLowerCase()
@@ -56,12 +95,13 @@ if(admin&&['purchase','inventory','productState','banner'].includes(op)){
   if(version!==(record?.etag||'empty'))return fail('Catalog changed. Refresh and retry.')
   if(typeof auto!=='boolean'||!Array.isArray(slides))return fail('Invalid banner settings.')
   const ids=new Set()
+  if(b.endsAt!=null&&(!Number.isSafeInteger(b.endsAt)||b.endsAt<=Date.now()||b.endsAt>8640000000000000))return fail('Choose a future end time.')
   for(const {i,discount} of slides){
    if(!Number.isInteger(i)||states[i]||(!baseProducts[i]&&!items[i])||ids.has(i))return fail('Choose a different visible product for each slide.')
    if(!Number.isInteger(discount)||discount<0||discount>99)return fail('Use a discount from 0 to 99%.')
    ids.add(i)
   }
-  items._banner={auto,slides:slides.map(({i,discount})=>({i,discount}))}
+  items._banner={auto,endsAt:b.endsAt??undefined,slides:slides.map(({i,discount})=>({i,discount}))}
   const onlyIf=record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}
   const saved=await db.put('catalog',JSON.stringify(items),{onlyIf})
   return saved?reply({version:saved.etag}):fail('Catalog changed. Refresh and retry.')
@@ -134,17 +174,18 @@ function enough(lines,other){
  if(opt.stock!=null&&held[k]>opt.stock)return false
  }return true
 }
-if(op==='counter'&&admin){
+if(op==='counter'&&(admin||cashier)){
  const {i,qty,sku,cost,ref}=b,a=catalog[i]
  if(['archived','deleted'].includes(catalog._states?.[i]))return fail('Product is inactive.')
  if(!Number.isInteger(i)||!Number.isInteger(a?.stock)||!Number.isInteger(qty)||qty<1||qty>100000||!Number.isInteger(cost)||cost<1||cost>1e10||!/^[-a-f0-9]{36}$/.test(ref))return fail('Check sale details.')
  if(orders.some(o=>o.id===ref))return reply({})
  const t=variants(a).find(v=>v.sku===sku)
+ if(cashier&&cost!==(t?.price??a.price))return fail('Cashiers must use the listed price.')
  const v=t?{Color:t.color,RAM:t.r,Storage:t.s}:{}
  const lines=[{i,qty,sku,v,title:a.title,price:cost}]
  if(!enough(lines,orders))return fail('Insufficient stock. Check variant and quantity.')
  const total=qty*cost
- orders.unshift({id:ref,date:new Date().toISOString(),name:'Walk-in sale',phone:'',region:'Pickup',status:'Delivered',paid:true,total,subtotal:total,fee:0,discount:0,lines})
+ orders.unshift({id:ref,date:new Date().toISOString(),name:'Walk-in sale',cashier:cashier?.name,phone:'',region:'Pickup',status:'Delivered',paid:true,total,subtotal:total,fee:0,discount:0,lines})
  return await save()?reply({}):conflict()
 }
 if(op==='status'&&admin){
@@ -169,7 +210,7 @@ if(['quote','place'].includes(op)&&who){
  if(!Number.isInteger(i)||(!a&&!p)||!Number.isInteger(qty)||qty<1||qty>99||!v?.Color||Object.values(v).some(x=>typeof x!=='string'||x.length>150))return fail('Review item selections')
  let opt=offer(a,v,p?.[2])
  if(!opt)return fail('Configuration unavailable. Edit your cart.')
- const discount=catalog._banner?.slides.find(s=>s.i===i)?.discount||0
+ const discount=catalog._banner?.endsAt<=Date.now()?0:catalog._banner?.slides.find(s=>s.i===i)?.discount||0
  const price=Math.max(1,Math.round(opt.price*(100-discount)/100))
  lines.push({i,v,qty,sku:opt.sku,title:a?.title||p[1],price})
  }

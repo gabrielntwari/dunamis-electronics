@@ -71,8 +71,8 @@ async function admin(i=P.findIndex((p,j)=>active(j))){
 
  if(!ready)return alert('Catalog unavailable')
  let v=data[i]||{},p=P[i]||['101','',0,1]
- paint('<button onclick="goToPage(&quot;stock&quot;)">← Products</button><h2>'+(P[i]?'Edit product':'Add product')+'</h2><form id=editor>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total units including past sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><details id=photoPanel><summary>Product photos</summary><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div></details>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select><details id=optionsPanel><summary>Variants & specifications</summary>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea></details>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map((a,j)=>!active(j)?'':'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
- for(let [k,val] of Object.entries({title:p[1],variants:v.variants||'',photos:v.photos||'',specs:v.specs||'',price:p[2],stock:v.stock??'',condition:v.condition||'',color:v.color||'',pairs:v.pairs||'',choices:v.choices||'',cat:p[3],brand:p[5]||'',image:p[0],storage:p[6]||0}))if(editor.elements[k])editor.elements[k].value=val
+ paint('<button onclick="goToPage(&quot;stock&quot;)">← Products</button><h2>'+(P[i]?'Edit product':'Add product')+'</h2><form id=editor>Name<input required name=title maxlength=90>Price in RWF<input name=price type=number min=1 required>Total units including past sales<input name=stock type=number min=0 required><p>Available now · '+(P[i]?stockLabel(i):"New product")+'</p><details id=photoPanel><summary>Product photos</summary><input type=hidden name=cover><input type=file multiple accept="image/*" id=upload><small id=photoStatus role=status>Choose a thumbnail for the main photo.</small><div id=gallery></div></details>Condition<select name=condition><option value="">Unspecified</option><option>New</option><option>Used</option><option>Refurbished</option></select><details id=optionsPanel><summary>Variants & specifications</summary>Variant inventory · one per line<textarea rows=4 name=variants placeholder="Black | 8 | 128 | 450000 | 3 | https://…"></textarea><p>Color | RAM GB | storage GB | RWF | stock | optional photo URL. Leave RAM and storage blank for accessories. Stock counts include confirmed sales. Leave variants empty to use base pricing.</p>Gallery URLs (HTTPS, one per line)<textarea name=photos></textarea>Warranty<input name=warranty maxlength=120 placeholder="Enter coverage if offered">Specifications<textarea name=specs></textarea>Colors (comma-separated)<input name=color maxlength=240 placeholder="Black, Blue, White">RAM/storage pairs in GB (phones, tablets, computers)<input name=pairs maxlength=280 placeholder="4/64, 6/128, 8/256">Extra options, one group per line<textarea name=choices rows=4 maxlength=600 placeholder="Power: 20 W, 30 W&#10;Plug: EU, UK"></textarea></details>'+(i>=base?'Category<select name=cat>'+cats.map((c,j)=>j?'<option value="'+j+'">'+c+'</option>':'').join('')+'</select>Phone brand<select name=brand><option></option>'+brandsList.map(b=>'<option>'+b+'</option>').join('')+'</select>Storage (GB)<input type=number min=0 name=storage>Use photo from<select name=image>'+P.slice(0,base).map((a,j)=>!active(j)?'':'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>':'')+'<button class=black>Save to store</button></form>')
+ for(let [k,val] of Object.entries({title:p[1],variants:v.variants||'',photos:v.photos||'',specs:v.specs||'',warranty:v.warranty||'',price:p[2],stock:v.stock??'',condition:v.condition||'',color:v.color||'',pairs:v.pairs||'',choices:v.choices||'',cat:p[3],brand:p[5]||'',image:p[0],storage:p[6]||0}))if(editor.elements[k])editor.elements[k].value=val
  if(v.variants)optionsPanel.open=true
  inventory(i,p,v)
  editor.onsubmit=async e=>{e.preventDefault();if(editor.querySelector("#upload").disabled)return;let entry=Object.fromEntries(new FormData(editor));for(let k of ['price','stock','cat','storage'])if(k in entry)entry[k]=+entry[k]
@@ -123,7 +123,7 @@ function delivery(o){return esc([o.region,o.district,o.address].filter(Boolean).
 let stockFilters={query:'',filter:0,page:0,category:0}
 async function management(){
  const x=cache
- live.held=reserved(x.orders)
+ live.held=x.held||reserved(x.orders)
  const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:active(i)?remaining(i):0}))
 
  for(const t of x.ledger){if(rows[t.i])rows[t.i].bought+=t.qty}
@@ -132,7 +132,7 @@ async function management(){
 
   for(const l of o.lines)if(rows[l.i])rows[l.i][o.paid?'sold':'held']+=l.qty
  }
- paint(`<div class=row><h2>Products & stock</h2><button class=black onclick="admin(P.length)">+ Add product</button></div>
+ paint(`<div class=row><h2>Products & stock</h2><button class=black ${cache.cashier?"hidden":""} onclick="admin(P.length)">+ Add product</button></div>
  <div class=filters><input id=lookup type=search placeholder="Search products">
  <select id=stockCategory aria-label="Product category"><option value="0">All categories</option>${cats.slice(1).map((name,j)=>'<option value="'+(j+1)+'">'+esc(name)+'</option>').join('')}</select>
  <select id=stockView aria-label="Stock status"><option>Active inventory</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option><option>Hidden</option><option>Archived</option></select></div>
@@ -152,9 +152,9 @@ async function management(){
    <div>${money(P[i][2])} · ${active(i)?stockLabel(i):'Archived'} ${cache.states[i]==='hidden'?'· Hidden':''}</div></div></div>
    <div class=tools>
    ${active(i)?`${counted&&r.left>0?'<button class=black onclick="receive('+i+',true)">Sell</button>':''}
-   <button onclick="receive(${i})">${counted?'Restock':'Set stock'}</button>
-   <button onclick="admin(${i})">Edit</button>`:''}
-   <details><summary>More</summary><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held}</p>${stateButtons(i)}</details>
+   <button ${x.cashier?"hidden":""} onclick="receive(${i})">${counted?'Restock':'Set stock'}</button>
+   <button ${x.cashier?"hidden":""} onclick="admin(${i})">Edit</button>`:''}
+   <details ${x.cashier?"hidden":""}><summary>More</summary><p>Bought ${r.bought} · Sold ${r.sold} · Reserved ${r.held}</p>${stateButtons(i)}</details>
    </div></div>`
   }).join('')||'No matches'
   prevStock.disabled=!page;nextStock.disabled=(page+1)*6>=list.length
@@ -189,6 +189,7 @@ function receive(i,sale=false){
   const f=receiveForm.elements
   f.sku.onchange=()=>{f.cost.value=vs.find(t=>t.sku===f.sku.value)?.price??P[i][2]}
   f.sku.onchange()
+  f.cost.readOnly=!!cache.cashier
  }
  receiveForm.onsubmit=async e=>{
   e.preventDefault()
@@ -205,7 +206,7 @@ async function dashboard(config=false){
  const paid=x.orders.filter(o=>o.paid&&o.status!=='Cancelled'),sold=reserved(x.orders),popular={},low=[]
  for(let o of paid)for(let l of o.lines)popular[l.title]=(popular[l.title]||0)+l.qty
  for(let [i,a] of Object.entries(data))for(let v of (variants(a).length?variants(a):[{stock:a.stock,sku:''}])){let n=v.stock-(sold[i+':'+v.sku]||0);if(n<=3)low.push(esc(a.title+' '+v.sku+' · '+n))}
- paint(`<h2>Orders & payments</h2><button onclick="goToPage(&quot;stock&quot;)">Shop management</button><h3>${money(paid.reduce((s,o)=>s+o.total,0))} paid orders</h3><p>${x.orders.length} orders · ${paid.length} paid</p><details><summary>Top sellers</summary>${Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>esc(k)+' × '+n).join('<br>')||'No paid sales'}</details><details><summary>Low stock (${low.length})</summary>${low.join('<br>')}</details><details><summary>Delivery & discounts</summary><form id=prefs>${Object.keys(regions).map(k=>k+'<input placeholder="Quote required" type=number min=0 name="'+k+'" value="'+(x.settings.fees[k]??'')+'">').join('')}Discount codes and percentages<textarea name=coupons placeholder="WELCOME 10">${esc(Object.entries(x.settings.codes).map(a=>a.join(' ')).join('\n'))}</textarea><button class=black>Save settings</button></form></details><button onclick="admin()">Edit catalog</button> <button onclick="orders()">Manual order log</button><h3>Order requests</h3><p>Confirm stock and price with the buyer. Confirmed orders reduce inventory. Mark paid only after checking MoMo.</p>${x.orders.map((o,j)=>`<details><summary>${o.status} · ${esc(o.name)} · ${money(o.total)}</summary>#${o.id} · ${o.date.slice(0,10)}<p>${esc(o.phone)} · ${delivery(o)}</p>${orderLines(o)}${totals(o)}<form onsubmit="event.preventDefault();updateOrder(this,${j})">Delivery charge (RWF)<input name=finalFee type=number min=0 placeholder="Quote required" value="${o.fee??''}"><select name=stage>${stages.map(s=>'<option '+(o.status===s?'selected':'')+'>'+s+'</option>').join('')}</select><select name=payment><option>Unpaid</option><option ${o.paid?'selected':''}>Paid</option></select><button class=black>Update order</button></form></details>`).join('')||'No orders yet.'}`)
+ paint(`<h2>Orders & payments</h2><button onclick="goToPage(&quot;stock&quot;)">Shop management</button><h3>${money(paid.reduce((s,o)=>s+o.total,0))} paid orders</h3><p>${x.orders.length} orders · ${paid.length} paid</p><details><summary>Top sellers</summary>${Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>esc(k)+' × '+n).join('<br>')||'No paid sales'}</details><details><summary>Low stock (${low.length})</summary>${low.join('<br>')}</details><details><summary>Delivery & discounts</summary><form id=prefs>${Object.keys(regions).map(k=>k+'<input placeholder="Quote required" type=number min=0 name="'+k+'" value="'+(x.settings.fees[k]??'')+'">').join('')}Discount codes and percentages<textarea name=coupons placeholder="WELCOME 10">${esc(Object.entries(x.settings.codes).map(a=>a.join(' ')).join('\n'))}</textarea><button class=black>Save settings</button></form></details><button onclick="admin()">Edit catalog</button> <button onclick="orders()">Manual order log</button><h3>Order requests</h3><p>Confirm stock and price with the buyer. Confirmed orders reduce inventory. Mark paid only after checking MoMo.</p>${x.orders.map((o,j)=>`<details><summary>${o.status} · ${esc(o.name)} · ${money(o.total)}</summary>#${o.id} · ${o.date.slice(0,10)}<p>${esc(o.phone)} · ${delivery(o)}</p>${orderLines(o)}${totals(o)}${o.cashier?'<p>Cashier · '+esc(o.cashier)+'</p>':''}<button onclick="printOrder(${j})">Print / Save PDF</button><form onsubmit="event.preventDefault();updateOrder(this,${j})">Delivery charge (RWF)<input name=finalFee type=number min=0 placeholder="Quote required" value="${o.fee??''}"><select name=stage>${stages.map(s=>'<option '+(o.status===s?'selected':'')+'>'+s+'</option>').join('')}</select><select name=payment><option>Unpaid</option><option ${o.paid?'selected':''}>Paid</option></select><button class=black>Update order</button></form></details>`).join('')||'No orders yet.'}`)
 
  if(config){
   const form=document.getElementById('prefs')
@@ -222,6 +223,7 @@ const brandsList=['Apple','Samsung','Google','Tecno','Infinix','Motorola','Huawe
 let P=[],base=0,cache,adminOrders=[],live={held:{}},pictures={}
 const panel=document.getElementById('panel')
 const pages={
+ staff:['Employees',employees],downloads:['Excel exports',downloads],
  overview:['Overview',overview],
  stock:['Products & stock',management],
  orders:['Orders & delivery',dashboard],
@@ -238,6 +240,10 @@ function paint(html){
  window.scrollTo(0,0)
 }
 function navigate(){
+ if(cache?.cashier&&ready){
+  menu.textContent=''
+  return management()
+ }
  if(!ready)return
  const id=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'stock'
  menu.querySelectorAll('a').forEach(a=>a.classList.toggle('chosen',a.hash==='#'+id))
@@ -245,7 +251,7 @@ function navigate(){
  pages[id][1]()
 }
 const navItem=id=>'<a href="#'+id+'">'+pages[id][0]+'</a>'
-menu.innerHTML=['stock','orders','overview'].map(navItem).join('')+'<details id=extraMenu><summary>More tools</summary>'+['banner','reports','purchases','expenses','customers','photos','settings'].map(navItem).join('')+'</details>'
+menu.innerHTML=['stock','orders','overview'].map(navItem).join('')+'<details id=extraMenu><summary>More tools</summary>'+['downloads','staff','banner','reports','purchases','expenses','customers','photos','settings'].map(navItem).join('')+'</details>'
 menu.onclick=e=>{if(e.target.hash===location.hash)navigate()}
 window.onhashchange=navigate
 async function api(op,body={},id){
@@ -271,7 +277,7 @@ async function reloadData(){
   P.length=Math.max(P.length,+id+1)
   if(state==='deleted')delete P[id]
  }
- live.held=reserved(x.orders)
+ live.held=x.held||reserved(x.orders)
 }
 loginForm.onsubmit=async e=>{
  e.preventDefault()
@@ -300,7 +306,7 @@ function overview(){
   return [date,sum(paid.filter(o=>day(o.date)===date),o=>o.total)]
  })
  const high=Math.max(...trend.map(t=>t[1]),1)
- paint(`<h2>Overview</h2><div class=tools><button class=black onclick="admin(P.length)">+ Add product</button><button onclick="goToPage(&quot;stock&quot;)">Record sale or purchase</button></div>
+ paint(`<h2>Overview</h2><div class=tools><button class=black ${cache.cashier?"hidden":""} onclick="admin(P.length)">+ Add product</button><button onclick="goToPage(&quot;stock&quot;)">Record sale or purchase</button></div>
  ${metrics([['Paid orders · today',money(trend[6][1])],['Pending requests',pending.length],['Available units',sum(stock.filter(Number.isFinite),n=>n)],['Uncounted products',stock.filter(n=>!isFinite(n)).length]])}
  <div class=split><div class=card><small>SALES · LAST 7 DAYS</small><h3>${money(sum(trend,t=>t[1]))}</h3>
  <div class=chart>${trend.map(([date,n])=>`<a href="#reports" title="${date} · ${money(n)}" aria-label="${date} · ${money(n)}"><i style="height:${Math.round(n/high*135)}px"></i>${date.slice(-2)}</a>`).join('')}</div><p>Paid orders by order date · Kigali</p></div>
@@ -413,6 +419,7 @@ function bannerSettings(){
  paint(`<h2>Homepage banner</h2><form id=bannerForm>
  <p>Choose a different product for each slide. Removing a slide ends its online discount when you save. Remove all slides to hide the banner.</p>
  <div id=slideList></div><button type=button id=addSlide>+ Add slide</button>
+ <label>Flash sale ends · Kigali time (optional)<input type=datetime-local name=deadline value="${config.endsAt>Date.now()?new Date(config.endsAt+7200000).toISOString().slice(0,16):''}"></label><small>Discounts expire at this time. Products remain featured.</small>
  <label class=rotate><input name=auto type=checkbox ${config.auto?'checked':''}> Slide automatically every 5 seconds</label>
  <button class=black>Save banner</button><div role=status id=bannerStatus></div></form>`)
  const form=document.getElementById('bannerForm')
@@ -441,7 +448,7 @@ function bannerSettings(){
   list.append(row)
   return row
  }
- for(const {i,discount} of config.slides)if(P[i]&&!cache.states[i])append(i,discount)
+ for(const {i,discount} of config.slides)if(P[i]&&!cache.states[i])append(i,config.endsAt&&config.endsAt<=Date.now()?0:discount)
  add.onclick=()=>{
   const used=new Set(rows().map(row=>values(row).i))
   const row=append(visible.find(i=>!used.has(i)),0)
@@ -452,11 +459,80 @@ function bannerSettings(){
  update()
  form.onsubmit=async e=>{
   e.preventDefault()
-  const banner={slides:rows().map(values),auto:form.elements.auto.checked}
+  const time=form.elements.deadline.value
+  const banner={slides:rows().map(values),auto:form.elements.auto.checked,endsAt:time?Date.parse(time+':00+02:00'):null}
   const result=await api('banner',{...banner,version:catalogVersion})
   if(result){
    cache.banner=banner;catalogVersion=result.version
    status.textContent='Banner saved.'
   }
  }
+}
+
+async function employees(){
+ const x=await api('staff')
+ if(!x)return
+ paint(`<h2>Employees</h2><p>Cashiers can see stock and record walk-in sales at the listed price. Give each person a separate key.</p>
+ <form id=issueForm><label>Employee name<input name=person maxlength=60 required></label><button class=black>Create cashier key</button></form>
+ <div id=staffList></div>`)
+ function draw(list){
+  staffList.innerHTML=list.map(e=>`<div class="row item"><b>${esc(e.name)}</b>Cashier<button onclick="revokeStaff('${e.id}')">Revoke access</button></div>`).join('')
+ }
+ draw(x.employees)
+ issueForm.onsubmit=async e=>{
+  e.preventDefault()
+  const result=await api('issue',{name:e.target.elements.person.value})
+  if(!result)return
+  draw(result.employees)
+  issueForm.innerHTML='<p>Copy this key now. It will only be shown once.</p><input readonly onclick="this.select()"><button type=button onclick="employees()">Done</button>'
+  issueForm.querySelector('input').value=result.credential
+ }
+}
+async function revokeStaff(id){
+ if(confirm('Revoke this cashier’s access now?')&&await api('revoke',{},id))employees()
+}
+function downloads(){
+ paint(`<h2>Excel exports</h2><p>Download a snapshot of store records in RWF. Refresh before exporting to include the latest changes.</p>
+ <div class=tools>${['Inventory','Sales','Purchases','Expenses'].map(k=>'<button onclick="exportBook(this)">'+k+' ↓</button>').join('')}</div>`)
+}
+async function exportBook(button){
+ const kind=button.textContent.split(' ')[0]
+ const rows=[]
+ if(kind==='Inventory'){
+  rows.push(['Product','Category','Status','Variant','Price RWF','Total units','Committed','Available'])
+  P.forEach((p,i)=>{
+   const vs=variants(data[i])
+   for(const v of vs.length?vs:[{sku:'',price:p[2],stock:data[i]?.stock}]){
+    const held=live.held[i+':'+v.sku]||0
+    rows.push([p[1],cats[p[3]],cache.states[i]||'active',v.sku,v.price,v.stock??'',held,v.stock==null?'':Math.max(0,v.stock-held)])
+   }
+  })
+ }else if(kind==='Sales'){
+  rows.push(['Date','Order','Channel','Cashier','Products','Subtotal RWF','Discount RWF','Delivery RWF','Paid RWF'])
+  for(const o of paidOrders())rows.push([day(o.date),o.id,o.owner?'Online':'Walk-in',o.cashier||'',o.lines.map(l=>l.qty+' × '+l.title+' '+l.sku).join(', '),o.subtotal,o.discount,o.fee,o.total])
+ }else if(kind==='Purchases'){
+  rows.push(['Date','Product','Variant','Supplier','Quantity','Unit cost RWF','Total RWF'])
+  for(const t of cache.ledger)rows.push([day(t.date),t.title,t.sku,t.supplier,t.qty,t.cost,t.qty*t.cost])
+ }else{
+  rows.push(['Date','Description','Amount RWF'])
+  for(const t of cache.expenses)rows.push([day(t.date),t.label,t.amount])
+ }
+ button.disabled=true
+ try{
+  if(!window.writeXlsxFile)await new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src='/vendor/write-excel-file.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script)
+  })
+  const cells=rows.map((r,j)=>r.map(value=>({value:value??'',type:typeof value==='number'?Number:String,...(j?{}:{fontWeight:'bold',backgroundColor:'#12387B',color:'#FFFFFF'})})))
+  await writeXlsxFile(cells,{sheet:kind,stickyRowsCount:1,columns:rows[0].map(()=>({width:26})),fileName:'Dunamis-'+kind+'-'+day(Date.now())+'.xlsx'})
+ }catch{alert('Could not create the workbook. Please retry.')}finally{button.disabled=false}
+}
+function printOrder(j){
+ const o=adminOrders[j]
+ const sheet=document.createElement('div')
+ sheet.id='paper'
+ sheet.innerHTML=`<h3>DUNAMIS ELECTRONICS · Rwanda</h3><h2>${o.status==='Cancelled'?'Cancelled order':o.paid?'Payment receipt':o.status==='Pending'?'Pro forma invoice':'Invoice'}</h2>
+ #${esc(o.id)} · ${day(o.date)} · ${esc(o.status)}<p>${esc(o.name)} · ${delivery(o)}</p>${orderLines(o)}${totals(o)}<p>MoMo 0782273334 · ${o.paid?'Paid':'No payment recorded'}</p>`
+ document.body.append(sheet)
+ try{window.print()}finally{sheet.remove()}
 }

@@ -183,3 +183,31 @@ test('banner supports adding, removing and clearing slides',async()=>{
   assert.deepEqual(view._banner.slides,slides)
  }
 })
+test('cashier can only record listed-price sales and loses access on revocation',async()=>{
+ db.set('catalog',JSON.stringify({0:{title:'Stock',stock:3,price:2000}}))
+ db.set('sales','[]')
+ const {credential,employees}=await (await request('shop',{op:'issue',body:{name:'Desk'}},true)).json()
+ assert.ok(credential)
+ assert.ok(!db.get('employees').includes(credential))
+ const staff=(op,body={})=>worker.fetch(new Request('https://test.invalid/shop',{method:'POST',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},body:JSON.stringify({op,body})}),env)
+ for(const op of ['issue','manage','staff','expense','settings','banner','status','purchase','productState'])assert.equal((await staff(op)).status,403)
+ const sale={i:0,ref:randomUUID(),qty:1,sku:'',cost:2000}
+ assert.equal((await staff('counter',{...sale,cost:1})).status,400)
+ assert.ok((await staff('counter',sale)).ok)
+ const view=await (await staff('inventory')).json()
+ assert.equal(view.orders.length,0)
+ assert.equal(view.held['0:'],1)
+ assert.equal(JSON.parse(db.get('sales'))[0].cashier,'Desk')
+ assert.ok((await request('shop',{op:'revoke',id:employees[0].id},true)).ok)
+ assert.equal((await staff('inventory')).status,403)
+})
+test('expired promotions cannot lower a checkout price',async()=>{
+ const banner={slides:[{i:0,discount:30}],auto:true,endsAt:Date.now()-10000}
+ db.set('catalog',JSON.stringify({0:{price:10000,stock:3,title:'Test'},_banner:banner}))
+ db.set('sales','[]')
+ const token=randomUUID().replaceAll('-','')
+ const body={region:'Pickup',items:[{i:0,qty:1,v:{Color:'Black'}}]}
+ const quote=await (await request('shop',{op:'quote',token,body})).json()
+ assert.equal(quote.total,10000)
+ assert.equal((await request('shop',{op:'banner',body:{...banner,version:db.get('catalog')}},true)).status,400)
+})

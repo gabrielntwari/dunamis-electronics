@@ -77,3 +77,5 @@ nav a,#extraMenu summary{font-size:12px;padding:8px 6px}
 @media(max-width:520px){#bannerForm fieldset{grid-template-columns:100%}}
 #slideList fieldset button{grid-column:1/-1;justify-self:start;background:#fff1f1;color:#a42c34;padding:8px 12px}
 #slideList label{min-width:0}
+#paper{display:none}
+@media print{body:has(#paper) #workspace{display:none}#paper{display:block;color:black}body{background:white}#paper p{break-inside:avoid}}

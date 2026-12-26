@@ -3,7 +3,7 @@ dialog:has(#invoice){width:min(730px,97%);padding:16px;max-height:94dvh}
 .receipt{background:#fff;color:#122344;font:14px/1.5 Arial,sans-serif;padding:4% 5%;border-top:5px solid #0851ed;letter-spacing:normal;overflow-wrap:anywhere;text-align:left;font-variant-numeric:tabular-nums}
 .rc-head,.rc-brand,.rc-title,.rc-pair,.rc-info{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .rc-head{border-bottom:1px solid #dbe4f4;padding-bottom:20px}
-.receipt .rc-brand img{width:72px;height:auto;padding:0;border-radius:0;background:none;object-fit:contain}
+.receipt .rc-brand svg{display:block;flex:none;stroke:none;fill:black;width:72px;height:auto;padding:0;border-radius:0;background:none;object-fit:contain}
 .rc-brand{font-size:22px;line-height:1.15;font-weight:900;gap:8px}
 .rc-brand>div>div{font-size:12px;letter-spacing:2px;color:#0651ed}
 .rc-contact,.rc-date,.rc-options,.rc-note,.rc-foot{font-size:13px;color:#526581}
@@ -32,7 +32,7 @@ dialog:has(#invoice){width:min(730px,97%);padding:16px;max-height:94dvh}
  dialog:has(#invoice){padding:7px}
  .receipt{padding:12px 8px;font-size:12px}
  .rc-contact,.rc-date,.rc-options,.rc-label,.receipt th{font-size:10px}
- .receipt .rc-brand img{width:42px}.rc-brand{font-size:16px}.rc-brand>div>div{font-size:9px;letter-spacing:1px}
+ .receipt .rc-brand svg{width:42px}.rc-brand{font-size:16px}.rc-brand>div>div{font-size:9px;letter-spacing:1px}
  .rc-info{padding:10px}.receipt td,.receipt th{padding:9px 3px}
  .receipt :is(th,td):first-child{width:34%;padding-left:4px}
  .receipt :is(th,td):last-child{padding-right:4px}

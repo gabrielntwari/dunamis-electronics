@@ -216,6 +216,8 @@ test('receipts keep IDs internal and distinguish estimates from payments',()=>{
  const render=new Function(readFileSync('public/receipt.js','utf8')+'\nreturn receiptMarkup')()
  const order={id:'internal-123',name:'Buyer <A>',date:'2026-12-26T11:29:00Z',status:'Delivered',region:'Pickup',paid:true,lines:[{title:'Phone',qty:1,price:10000,v:{Color:'Blue'}}],subtotal:10000,total:9000,discount:1000,fee:0}
  const html=render(order)
+ assert.match(html,/<div class="rc-brand"><svg .*viewBox=/)
+ assert.doesNotMatch(html,/src="\/logo.svg"/)
  assert.doesNotMatch(html,/internal-123|1 units/)
  assert.match(html,/9,000 RWF/)
  assert.match(html,/Buyer &lt;A&gt;/)

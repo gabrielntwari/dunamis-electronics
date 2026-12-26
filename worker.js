@@ -2,6 +2,23 @@ import {storeKey,isAdmin} from './auth.js'
 import {shop} from './api.js'
 export default {async fetch(req,env){
 const path=new URL(req.url).pathname.slice(1)
+if(path==='catalog' && new URL(req.url).searchParams.has('photo')){
+ const id=new URL(req.url).searchParams.get('photo')
+ if(req.method==='GET'){
+  if(!/^[a-f0-9-]{36}$/.test(id))return new Response(null,{status:404})
+  const obj=await env.BUCKET.get('photos/'+id)
+  return obj?new Response(obj.body,{headers:{'Content-Type':'image/webp','X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=31536000, immutable'}}):new Response(null,{status:404})
+ }
+ if(req.method!=='PUT'||!isAdmin(req,env))return new Response(null,{status:403})
+ const size=Number(req.headers.get('content-length'))
+ if(!size||size>3000000)return new Response(null,{status:413})
+ const bytes=new Uint8Array(await req.arrayBuffer())
+ const head=new TextDecoder().decode(bytes.slice(0,16))
+ if(bytes.length!==size||!head.startsWith('RIFF')||head.slice(8,15)!=='WEBPVP8')return new Response(null,{status:400})
+ const photo=crypto.randomUUID()
+ await env.BUCKET.put('photos/'+photo,bytes,{httpMetadata:{contentType:'image/webp'}})
+ return Response.json({url:'/catalog?photo='+photo})
+}
 if(path==='shop')return shop(req,env)
 if(path==='catalog'||path==='orders'){
  const store=env.BUCKET

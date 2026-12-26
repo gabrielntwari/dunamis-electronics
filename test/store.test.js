@@ -51,3 +51,18 @@ test('admin login distinguishes missing configuration and trims pasted whitespac
  assert.equal((await invalid.json()).error,'KEY_MISMATCH')
  assert.equal((await login(' '+admin+'\n')).status,200)
 })
+
+test('only admins upload photos and only photo objects are public',async()=>{
+ const url='https://example.org/catalog?photo='
+ const bucket=new Map()
+ const config={STORE_KEY:admin,BUCKET:{put:(k,body)=>bucket.set(k,{body}),get:k=>bucket.get(k)}}
+ const upload=(body,key)=>worker.fetch(new Request(url+'new',{method:'PUT',body,headers:{Authorization:'Bearer '+key,'Content-Length':String(body.length)}}),config)
+ const bytes=readFileSync('public/101.webp')
+ assert.equal((await upload(bytes,'invalid')).status,403)
+ assert.equal((await upload('not an image',admin)).status,400)
+ const {url:path}=await (await upload(bytes,admin)).json()
+ const photo=await worker.fetch(new Request(new URL(path,url)),config)
+ assert.equal(photo.headers.get('content-type'),'image/webp')
+ assert.deepEqual(Buffer.from(await photo.arrayBuffer()),bytes)
+ assert.equal((await worker.fetch(new Request(url+'sales'),config)).status,404)
+})

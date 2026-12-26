@@ -68,3 +68,10 @@ nav a,#extraMenu summary{font-size:12px;padding:8px 6px}
  #lookup{grid-column:1/-1;margin-bottom:0}
  .filters select{margin-top:0;padding-inline:6px}
 }
+#bannerForm fieldset{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;border:1px solid #dce4f2;border-radius:12px;padding:14px;margin:12px 0;min-width:0}
+#bannerForm legend{font-weight:700}
+#bannerForm input,#bannerForm select{margin-bottom:0}
+#bannerForm .rotate{display:flex;align-items:center;gap:10px;margin:20px 0}
+#bannerForm .rotate input{width:18px;height:18px;margin:0}
+#bannerForm output{color:#154abd;font-weight:650;grid-column:1/-1}
+@media(max-width:520px){#bannerForm fieldset{grid-template-columns:100%}}

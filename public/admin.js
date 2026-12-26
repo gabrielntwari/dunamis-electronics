@@ -228,6 +228,7 @@ const pages={
  purchases:['Purchases & suppliers',purchases],
  expenses:['Expenses',expenses],
  customers:['Customers',customers],
+ banner:['Homepage banner',bannerSettings],
  photos:['Photos',photos],
  reports:['Sales & profit',reports],
  settings:['Store settings',()=>dashboard(true)]
@@ -244,7 +245,7 @@ function navigate(){
  pages[id][1]()
 }
 const navItem=id=>'<a href="#'+id+'">'+pages[id][0]+'</a>'
-menu.innerHTML=['stock','orders','overview'].map(navItem).join('')+'<details id=extraMenu><summary>More tools</summary>'+['reports','purchases','expenses','customers','photos','settings'].map(navItem).join('')+'</details>'
+menu.innerHTML=['stock','orders','overview'].map(navItem).join('')+'<details id=extraMenu><summary>More tools</summary>'+['banner','reports','purchases','expenses','customers','photos','settings'].map(navItem).join('')+'</details>'
 menu.onclick=e=>{if(e.target.hash===location.hash)navigate()}
 window.onhashchange=navigate
 async function api(op,body={},id){
@@ -403,4 +404,41 @@ async function changeProductState(i,button){
   await management()
   window.scrollTo(0,y)
  }finally{button.disabled=false}
+}
+
+function bannerSettings(){
+ const config=cache.banner||{auto:true,slides:[4,0,2].map(i=>({i,discount:0}))}
+ const visible=P.map((_,i)=>i).filter(i=>!cache.states[i])
+ const ids=unique([...config.slides.map(s=>s.i),...visible]).filter(i=>P[i]&&!cache.states[i]).slice(0,3)
+ const options=visible.sort((a,b)=>P[a][1].localeCompare(P[b][1],undefined,{numeric:true})).map(i=>'<option value="'+i+'">'+esc(P[i][1])+'</option>').join('')
+ paint(`<h2>Homepage banner</h2><form id=bannerForm>
+ <p>Choose three different products. Discounts apply to all variants in the online shop. Use 0 for the regular price.</p>
+ ${ids.map((i,j)=>`<fieldset><legend>Slide ${j+1}</legend>
+ <label>Product<select name=product>${options}</select></label>
+ <label>Discount (%)<input type=number min=0 max=99 required name=discount value="${config.slides.find(s=>s.i===i)?.discount||0}"></label>
+ <output></output></fieldset>`).join('')}
+ <label class=rotate><input name=auto type=checkbox ${config.auto?'checked':''}> Slide automatically every 5 seconds</label>
+ <button class=black>Save banner</button><div role=status id=bannerStatus></div></form>`)
+ const form=document.getElementById('bannerForm')
+ const rows=[...form.querySelectorAll('fieldset')]
+ const values=row=>({i:+row.querySelector('select').value,discount:+row.querySelector('input').value})
+ rows.forEach((row,j)=>{
+  row.querySelector('select').value=ids[j]
+  row.oninput=()=>{
+   const {i,discount}=values(row)
+   const price=Math.max(1,Math.round(P[i][2]*(100-discount)/100))
+   row.querySelector('output').textContent=(variants(data[i]).length?'From ':'')+money(price)
+  }
+  row.oninput()
+ })
+ form.oninput=()=>{bannerStatus.textContent=''}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const banner={slides:rows.map(values),auto:form.elements.auto.checked}
+  const result=await api('banner',{...banner,version:catalogVersion})
+  if(result){
+   cache.banner=banner;catalogVersion=result.version
+   document.getElementById('bannerStatus').textContent='Banner saved.'
+  }
+ }
 }

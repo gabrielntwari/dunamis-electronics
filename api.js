@@ -43,13 +43,28 @@ if(op==='profile'&&who){
  await put('profile/'+who,{photo,name:String(b.name||'').slice(0,80),phone:String(b.phone||'').slice(0,16),addresses:(b.addresses||[]).slice(0,5).map(a=>String(a).slice(0,180)),address:String(b.address||'').slice(0,180),likes:(b.likes||[]).filter(Number.isInteger).slice(0,500)})
  return reply({})
 }
-if(admin&&['purchase','inventory','productState'].includes(op)){
+if(admin&&['purchase','inventory','productState','banner'].includes(op)){
  const record=await db.get('catalog'),items=await record?.json()||{}
  const ledger=items._receipts||[]
  const states=items._states||{}
  if(op==='inventory'){
-  const {_receipts,_states,...productsById}=items
-  return reply({ledger,orders,settings,products:baseProducts,expenses:await get('expenses')||[],states,productsById,version:record?.etag||'empty'})
+  const {_receipts,_states,_banner,...productsById}=items
+  return reply({ledger,orders,settings,banner:_banner,products:baseProducts,expenses:await get('expenses')||[],states,productsById,version:record?.etag||'empty'})
+ }
+ if(op==='banner'){
+  const {slides,auto,version}=b
+  if(version!==(record?.etag||'empty'))return fail('Catalog changed. Refresh and retry.')
+  if(typeof auto!=='boolean'||!Array.isArray(slides)||slides.length!==3)return fail('Choose three products.')
+  const ids=new Set()
+  for(const {i,discount} of slides){
+   if(!Number.isInteger(i)||states[i]||(!baseProducts[i]&&!items[i])||ids.has(i))return fail('Choose three different visible products.')
+   if(!Number.isInteger(discount)||discount<0||discount>99)return fail('Use a discount from 0 to 99%.')
+   ids.add(i)
+  }
+  items._banner={auto,slides:slides.map(({i,discount})=>({i,discount}))}
+  const onlyIf=record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}
+  const saved=await db.put('catalog',JSON.stringify(items),{onlyIf})
+  return saved?reply({version:saved.etag}):fail('Catalog changed. Refresh and retry.')
  }
  if(op==='productState'){
   const {i,state,version,confirmDelete}=b
@@ -65,6 +80,7 @@ if(admin&&['purchase','inventory','productState'].includes(op)){
   if(state==='active')delete states[i]
   else states[i]=state
   // Keep deleted IDs reserved so saved carts never point to another product.
+  if(state!=='active'&&items._banner)items._banner.slides=items._banner.slides.filter(s=>s.i!==i)
   items._states=states
   const onlyIf=record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}
   return await db.put('catalog',JSON.stringify(items),{onlyIf})?reply({}):fail('Refresh inventory and retry.')
@@ -153,7 +169,9 @@ if(['quote','place'].includes(op)&&who){
  if(!Number.isInteger(i)||(!a&&!p)||!Number.isInteger(qty)||qty<1||qty>99||!v?.Color||Object.values(v).some(x=>typeof x!=='string'||x.length>150))return fail('Review item selections')
  let opt=offer(a,v,p?.[2])
  if(!opt)return fail('Configuration unavailable. Edit your cart.')
- lines.push({i,v,qty,sku:opt.sku,title:a?.title||p[1],price:opt.price})
+ const discount=catalog._banner?.slides.find(s=>s.i===i)?.discount||0
+ const price=Math.max(1,Math.round(opt.price*(100-discount)/100))
+ lines.push({i,v,qty,sku:opt.sku,title:a?.title||p[1],price})
  }
  if(!enough(lines,orders))return fail('Stock changed. Please edit your cart.')
  const percent=b.code?settings.codes[b.code]:0

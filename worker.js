@@ -48,6 +48,7 @@ if(path==='catalog'||path==='orders'){
   if(row&&req.headers.get('X-Catalog-Version')!==row.etag)return reply({},409)
   const previous=await row?.json()
   if(Object.keys(data).some(k=>!/^\d+$/.test(k)))return reply({},400)
+  if(previous?._banner)data._banner=previous._banner
   if(previous?._states){
    data._states=previous._states
    for(const [i,state] of Object.entries(data._states)){

@@ -120,7 +120,8 @@ function available(i,v){
 function totals(q){return '<div class=item>Items · '+money(q.subtotal)+'<br>Delivery · '+(q.fee==null?'Quote required':money(q.fee))+'<br>Discount · −'+money(q.discount)+'<h3>'+(q.paid?'Paid total':'Estimated total')+' · '+money(q.total)+'</h3></div>'}
 function orderLines(o){return o.lines.map(l=>'<p>'+l.qty+' × '+esc(l.title)+' · '+money(l.price*l.qty)+'<br>'+esc(Object.entries(l.v).map(([a,b])=>a+' '+b).join(', '))+'</p>').join('')}
 function delivery(o){return esc([o.region,o.district,o.address].filter(Boolean).join(' · '))}
-async function management(query="",filter=0,start=0){
+let stockFilters={query:'',filter:0,page:0,category:0}
+async function management(){
  const x=cache
  live.held=reserved(x.orders)
  const rows=P.map((p,i)=>({i,title:p[1],bought:0,sold:0,held:0,left:active(i)?remaining(i):0}))
@@ -133,14 +134,18 @@ async function management(query="",filter=0,start=0){
  }
  paint(`<div class=row><h2>Products & stock</h2><button class=black onclick="admin(P.length)">+ Add product</button></div>
  <div class=filters><input id=lookup type=search placeholder="Search products">
- <select id=stockView><option>Active inventory</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option><option>Hidden</option><option>Archived</option></select></div>
+ <select id=stockCategory aria-label="Product category"><option value="0">All categories</option>${cats.slice(1).map((name,j)=>'<option value="'+(j+1)+'">'+esc(name)+'</option>').join('')}</select>
+ <select id=stockView aria-label="Stock status"><option>Active inventory</option><option>Paid sales</option><option>Purchased</option><option>Low stock (0–3)</option><option>Uncounted</option><option>Hidden</option><option>Archived</option></select></div>
  <div id=stockRows></div><div class=tools><button id=prevStock>Previous</button><small id=pageStock></small><button id=nextStock>Next</button></div>`)
- lookup.value=query;stockView.selectedIndex=filter
- let page=start
+ lookup.value=stockFilters.query
+ stockView.selectedIndex=stockFilters.filter
+ stockCategory.value=stockFilters.category
+ let page=stockFilters.page
  function draw(){
-  const list=rows.filter(r=>r.title.toLowerCase().includes(lookup.value.toLowerCase())&&(stockView.selectedIndex===6?!active(r.i):active(r.i)&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left),cache.states[r.i]==='hidden'][stockView.selectedIndex]))
+  const category=Number(stockCategory.value)
+  const list=rows.filter(r=>(!category||Number(P[r.i][3])===category)&&r.title.toLowerCase().includes(lookup.value.toLowerCase())&&(stockView.selectedIndex===6?!active(r.i):active(r.i)&&[true,r.sold,r.bought,r.left<=3,!isFinite(r.left),cache.states[r.i]==='hidden'][stockView.selectedIndex]))
   page=Math.min(page,Math.max(0,Math.ceil(list.length/6)-1))
-  stockRows.dataset.page=page
+  stockFilters={category,page,query:lookup.value,filter:stockView.selectedIndex}
   stockRows.innerHTML=list.slice(page*6,page*6+6).map(r=>{
    const i=r.i,counted=isFinite(r.left)
    return `<div class="item productRow"><div class=productInfo><img class=thumb alt="" src="${esc(cover(i))}"><div><strong>${esc(r.title)}</strong>
@@ -155,7 +160,7 @@ async function management(query="",filter=0,start=0){
   prevStock.disabled=!page;nextStock.disabled=(page+1)*6>=list.length
   pageStock.textContent=list.length?'Page '+(page+1)+' of '+Math.ceil(list.length/6):''
  }
- lookup.oninput=stockView.onchange=()=>{page=0;draw()}
+ lookup.oninput=stockCategory.onchange=stockView.onchange=()=>{page=0;draw()}
  prevStock.onclick=()=>{page--;draw()};nextStock.onclick=()=>{page++;draw()};draw()
 }
 function openingCount(i){
@@ -390,12 +395,12 @@ async function changeProductState(i,button){
   deleted:'Permanently delete this product? This cannot be undone.'
  }
  if(!confirm(P[i][1]+'\n\n'+prompts[state]))return
- const query=lookup.value,filter=stockView.selectedIndex,page=+stockRows.dataset.page,y=window.scrollY
+ const y=window.scrollY
  button.disabled=true
  try{
   if(!await api('productState',{i,state,version:catalogVersion,confirmDelete:state==='deleted'}))return
   await reloadData()
-  await management(query,filter,page)
+  await management()
   window.scrollTo(0,y)
  }finally{button.disabled=false}
 }

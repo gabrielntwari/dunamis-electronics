@@ -46,7 +46,7 @@ form,details,.item,.card{padding:14px}input,textarea,select{font-size:16px}.thum
 .lifecycle span{font-size:13px;color:#526686}
 #extraMenu{margin:0;background:none;border:none;color:white;padding:0}
 #extraMenu summary{padding:12px 14px}
-.filters{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
 .filters>*{min-width:0}
 .productRow,.productInfo{display:flex;align-items:center;gap:14px}
 .productRow{justify-content:space-between;flex-wrap:wrap;padding:14px}
@@ -62,4 +62,9 @@ nav:has(details[open]){flex-wrap:wrap;max-height:56dvh}
 nav a,#extraMenu summary{font-size:12px;padding:8px 6px}
 .productRow .tools{gap:4px}
 .productRow button{padding:10px;font-size:14px}
+}
+@media(max-width:760px){
+ .filters{grid-template-columns:1fr 1fr}
+ #lookup{grid-column:1/-1;margin-bottom:0}
+ .filters select{margin-top:0;padding-inline:6px}
 }

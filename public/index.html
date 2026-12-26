@@ -279,11 +279,32 @@ function matchesMemory(i){
  if(P[i][3]!==1)return false
  return optionsFor(i).pairs.some(([a,b])=>(!memory.value||a===memory.value+' GB')&&(!capacity.value||b===capacity.value+' GB'||b===capacity.value/1024+' TB'))
 }
-function negotiationLink(i,values={}){
+async function shareNegotiation(form){
+ const img=form.querySelector('#productPhoto')
+ try{
+  await img.decode()
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+  const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight))
+  canvas.width=Math.round(img.naturalWidth*scale)
+  canvas.height=Math.round(img.naturalHeight*scale)
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(img,0,0,canvas.width,canvas.height)
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92))
+  if(!blob)throw Error()
+  const files=[new File([blob],'Dunamis-product.jpg',{type:blob.type})]
+  const text=new URL(form.querySelector('.negotiate').href).searchParams.get('text')
+  if(!navigator.canShare({files}))throw Error()
+  await navigator.share({files,text})
+ }catch(e){
+  if(e.name!=='AbortError')alert('Photo sharing is unavailable. Tap Negotiate to send the photo link on WhatsApp.')
+ }
+}
+function negotiationLink(i,values={},photo=cover(i)){
  const product=P[i],choice=offer(data[i],values,product[2])
  const options=Object.entries(values).filter(([,v])=>v).map(([k,v])=>k+' '+v).join(', ')
  const price=(choice?'':'from ')+money(choice?.price??product[2])
- const message=['Hello Dunamis Electronics! Can we negotiate the price of '+product[1]+'?',options,'Listed price '+price,location.origin+'/product/'+i].filter(Boolean).join('\n')
+ const message=['Hello Dunamis Electronics! Can we negotiate the price of '+product[1]+'?',options,'Listed price '+price,'Photo '+new URL(photo,location.origin).href,location.origin+'/product/'+i].filter(Boolean).join('\n')
  return 'https://wa.me/250782273334?text='+encodeURIComponent(message)
 }
 function detail(i,buy=false,previous=''){
@@ -295,7 +316,7 @@ function detail(i,buy=false,previous=''){
  function choices(label,values){
  return values?values.map(v=>`<label><input type=radio required name="${esc(label)}" value="${esc(v)}" ${picked[label]===v?'checked':''}><span>${label==='Color'?'<i style="background:'+swatch(v)+'"></i>':''}${esc(v)}</span></label>`).join(''):`<input name="${esc(label)}" maxlength=60 required list="suggest-${esc(label)}" pattern="${['RAM','Storage'].includes(label)?'[1-9][0-9]*':' .*\\S.*'.trim()}" value="${esc(picked[label]||'')}" placeholder="${label==='RAM'||label==='Storage'?'Requested '+label+' in GB':'Enter make and model'}"><datalist id="suggest-${esc(label)}">${(label==='RAM'?[1,2,3,4,6,8,12,16,24]:label==='Storage'?[8,16,32,64,128,256,512,1024,2048]:[]).filter(n=>n<=(label==='RAM'?ram[id]||24:P[i][6]||2048)).map(n=>'<option value="'+n+'">'+n+' GB</option>').join('')}</datalist>`
  }
- popup(`<form id=configure><div class=summary><img id=productPhoto referrerpolicy=no-referrer onclick="this.classList.toggle('zoom')" src="${esc(cover(i))}" alt=""><div><h3>${esc(t)}</h3><b id=dynamic>${money(p)}</b><a class=negotiate target=_blank rel=noopener>Negotiate ↗</a></div></div>${data[i]?.warranty?'<p>Warranty · '+esc(data[i].warranty)+'</p>':''}${remaining(i)===0?'<p>Save this item with the heart button to see restock updates in Account on this device.</p>':''}<p>Choose your preferences. We'll confirm availability and the final price before payment.</p>${Object.entries(fields).map(([k,a])=>`<fieldset><legend>${esc(k)}</legend>${choices(k,a)}</fieldset>`).join('')}<button class=black ${data[i]?.stock===0?'disabled':''}>${data[i]?.stock===0?'Sold out':previous?'Save changes':buy?'Buy now':'Add to cart'}</button><button type=button class=share onclick="shareProduct(${i})">Share product ↗</button>${gallery(i)}</form>`)
+ popup(`<form id=configure><div class=summary><img id=productPhoto referrerpolicy=no-referrer onclick="this.classList.toggle('zoom')" src="${esc(cover(i))}" alt=""><div><h3>${esc(t)}</h3><b id=dynamic>${money(p)}</b><a class=negotiate target=_blank rel=noopener>Negotiate ↗</a>${navigator.share&&navigator.canShare?'<button type=button onclick="shareNegotiation(this.form)">Share photo</button><small>Choose WhatsApp and select +250 782 273 334</small>':''}</div></div>${data[i]?.warranty?'<p>Warranty · '+esc(data[i].warranty)+'</p>':''}${remaining(i)===0?'<p>Save this item with the heart button to see restock updates in Account on this device.</p>':''}<p>Choose your preferences. We'll confirm availability and the final price before payment.</p>${Object.entries(fields).map(([k,a])=>`<fieldset><legend>${esc(k)}</legend>${choices(k,a)}</fieldset>`).join('')}<button class=black ${data[i]?.stock===0?'disabled':''}>${data[i]?.stock===0?'Sold out':previous?'Save changes':buy?'Buy now':'Add to cart'}</button><button type=button class=share onclick="shareProduct(${i})">Share product ↗</button>${gallery(i)}</form>`)
  modal.scrollTop=0
  const form=document.getElementById('configure')
  if(fields.RAM===null){for(let el of form.querySelectorAll('[name=RAM],[name=Storage]')){el.inputMode='numeric';el.value=String(picked[el.name]||(el.name==='RAM'?memory.value:capacity.value)||'').replace(' GB','')}}if(!previous&&P[i][3]===1)for(let el of form.querySelectorAll('input[type=radio]')){
@@ -308,7 +329,7 @@ function detail(i,buy=false,previous=''){
  let r=form.elements.namedItem('RAM').value
  if(!form.querySelector('[name=RAM]:checked'))r=''
  for(let el of form.querySelectorAll('[name=Storage]')){el.disabled=!allowed.some(a=>(!r||a[0]===r)&&a[1]===el.value);if(el.disabled)el.checked=false}}
- form.oninput=()=>{form.querySelector('.negotiate').href=negotiationLink(i,Object.fromEntries(new FormData(form)))}
+ form.oninput=()=>{form.querySelector('.negotiate').href=negotiationLink(i,Object.fromEntries(new FormData(form)),form.querySelector('#productPhoto').src)}
  sync();current(i,form);form.onchange=()=>{sync();current(i,form)}
  form.onsubmit=e=>{e.preventDefault();let variant=Object.fromEntries(new FormData(form))
  if(fields.RAM===null){variant.RAM+=' GB';variant.Storage+=' GB'}
@@ -409,11 +430,11 @@ function fits(i,v,n,skip){
 }
 function current(i,form){
  let v=Object.fromEntries(new FormData(form)),a=data[i],t=offer(a,v,P[i][2]),stock=available(i,v)
- form.querySelector('.negotiate').href=negotiationLink(i,v)
  document.getElementById('dynamic').textContent=t?money(t.price)+(stock===Infinity?'':stock?' · '+stock+' left':' · Sold out'):'Choose a listed combination'
  form.querySelector('button.black').disabled=(!t&&form.checkValidity())||!!t&&!stock
  let pic=variants(a).find(x=>x.color===v.Color&&x.url)?.url
  if(variants(a).length)document.getElementById('productPhoto').src=pic||cover(i)
+ form.oninput()
 }
 function gallery(i){
  const [id,title]=P[i],a=data[i],photos=unique([cover(i),'/'+id+'.webp',...(pictures[id]||[]),...(a?.photos||'').split('\n'),...variants(a).map(t=>t.url)].filter(x=>x&&(/^(https:\/\/|\/[^/])/.test(x))))
@@ -422,7 +443,7 @@ function gallery(i){
  let match=P.map((p,j)=>j).filter(j=>j!==i&&P[j][3]===P[i][3]).slice(0,3)
  const related=({1:[13,15,16],2:[4,16],5:[5,16],6:[9,17],11:[3,11]})[P[i][3]]||[0,1]
  const links=ids=>ids.filter(j=>i!==j&&P[j]).map(j=>'<button type=button class=mini onclick="detail('+j+')"><img src="'+esc(cover(j))+'">'+esc(P[j][1])+'</button>').join('')
- return `<div class=thumbs>${photos.map(u=>'<button type=button onclick="productPhoto.src=this.firstChild.src"><img referrerpolicy=no-referrer src="'+esc(u)+'" alt="Product view"></button>').join('')}<button type=button onclick="productPhoto.classList.toggle('zoom')">Zoom ↗</button></div><details><summary>Specifications</summary>${esc(a?.specs||descriptions[id]||spec(i))}</details><details><summary>${reviews.length?'★ '+(reviews.reduce((n,r)=>n+r.rating,0)/reviews.length).toFixed(1)+' · ':''}Reviews (${reviews.length})</summary>${reviews.map(r=>'<p>'+'★'.repeat(r.rating)+' '+esc(r.comment)+'</p>').join('')||'No reviews yet. Customers can review delivered orders.'}</details><h4>Pairs well with</h4><div class=thumbs>${links(related)}</div><h4>Similar products</h4><div class=thumbs>${links(match)}</div>${recent.length?'<h4>Recently viewed</h4><div class=thumbs>'+links(recent)+'</div>':''}`
+ return `<div class=thumbs>${photos.map(u=>'<button type=button onclick="productPhoto.src=this.firstChild.src;this.form.oninput()"><img referrerpolicy=no-referrer src="'+esc(u)+'" alt="Product view"></button>').join('')}<button type=button onclick="productPhoto.classList.toggle('zoom')">Zoom ↗</button></div><details><summary>Specifications</summary>${esc(a?.specs||descriptions[id]||spec(i))}</details><details><summary>${reviews.length?'★ '+(reviews.reduce((n,r)=>n+r.rating,0)/reviews.length).toFixed(1)+' · ':''}Reviews (${reviews.length})</summary>${reviews.map(r=>'<p>'+'★'.repeat(r.rating)+' '+esc(r.comment)+'</p>').join('')||'No reviews yet. Customers can review delivered orders.'}</details><h4>Pairs well with</h4><div class=thumbs>${links(related)}</div><h4>Similar products</h4><div class=thumbs>${links(match)}</div>${recent.length?'<h4>Recently viewed</h4><div class=thumbs>'+links(recent)+'</div>':''}`
 }
 function route(){let m=location.pathname.match(/^\/product\/(\d+)$/);if(m&&P[+m[1]])detail(+m[1]);else if(m)popup('<h2>Product unavailable</h2><a href="/">Browse the shop</a>');else modal.close()}
 window.onpopstate=route

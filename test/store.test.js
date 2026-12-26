@@ -38,3 +38,16 @@ test('private storage, price validation and order lifecycle',async()=>{
  await call('review',{rating:5,i:0,comment:'Great'},false,order.id)
  assert.equal((await call('public')).reviews.length,1)
 })
+
+test('admin login distinguishes missing configuration and trims pasted whitespace',async()=>{
+ const login=async secret=>worker.fetch(new Request('https://test.invalid/catalog',{
+   method:'POST',headers:{Authorization:'Bearer '+admin}
+ }),{...env,STORE_KEY:secret})
+ const missing=await login('   ')
+ assert.equal(missing.status,503)
+ assert.equal((await missing.json()).error,'ADMIN_NOT_CONFIGURED')
+ const invalid=await login(randomUUID())
+ assert.equal(invalid.status,403)
+ assert.equal((await invalid.json()).error,'KEY_MISMATCH')
+ assert.equal((await login(' '+admin+'\n')).status,200)
+})

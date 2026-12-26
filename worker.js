@@ -1,3 +1,4 @@
+import {storeKey,isAdmin} from './auth.js'
 import {shop} from './api.js'
 export default {async fetch(req,env){
 const path=new URL(req.url).pathname.slice(1)
@@ -6,7 +7,9 @@ if(path==='catalog'||path==='orders'){
  const store=env.BUCKET
  const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
  if(path==='catalog'&&req.method==='GET')return reply(await (await store.get('catalog'))?.json()||{})
- if(!env.STORE_KEY||req.headers.get('Authorization')!=='Bearer '+env.STORE_KEY)return reply({},403)
+ const login = path==='catalog' && req.method==='POST'
+ if(login && !storeKey(env))return reply({error:'ADMIN_NOT_CONFIGURED'},503)
+ if(!isAdmin(req,env))return reply(login?{error:'KEY_MISMATCH'}:{},403)
  if(req.method==='GET')return reply(await (await store.get('orders'))?.json()||[])
  if(req.method==='POST')return reply({})
  if(req.method!=='PUT')return reply({},405)

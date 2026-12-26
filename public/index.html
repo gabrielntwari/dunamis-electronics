@@ -183,7 +183,19 @@ async function orders(){
  orderForm.onsubmit=e=>{e.preventDefault();all.unshift({text:orderForm.elements.summary.value,status:'Pending'});save()}
  all.forEach(o=>{let row=document.createElement('div');row.className='row';row.textContent=o.text;let sel=document.createElement('select');for(let t of ['Pending','Paid','Delivered','Cancelled'])sel.add(new Option(t,t));sel.value=o.status;sel.onchange=()=>{o.status=sel.value;save()};row.append(sel);log.append(row)})
 }
-async function login(){let token=pass.value.trim();let r=await fetch('/catalog',{method:'POST',headers:{Authorization:'Bearer '+token}});if(!r.ok)return alert('Sign-in failed');key=token;admin()}
+async function login(){
+ const token=document.getElementById('pass').value.trim()
+ if(!token)return alert('Enter your private store key.')
+ try{
+  const r=await fetch('/catalog',{method:'POST',headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
+  const result=await r.json()
+  if(result.error==='ADMIN_NOT_CONFIGURED')return alert('Admin access is not configured. Set STORE_KEY in the production project and redeploy.')
+  if(result.error==='KEY_MISMATCH')return alert('The key does not match the deployed store key. Paste the key only, without quotes.')
+  if(!r.ok)throw Error()
+  key=token
+  admin()
+ }catch{return alert('Could not reach the admin service. Refresh and try again.')}
+}
 theme.onclick=()=>{localStorage.dark=document.body.classList.toggle('dark')}
 document.body.classList.toggle('dark',localStorage.dark==='true')
 const words={'Shop products':['Ibicuruzwa','Produits'],'Buy now':['Gura ubu','Acheter'],'Compare':['Gereranya','Comparer'],'Filters':['Muyunguruzi','Filtres'],'Reset':['Subiramo','Réinitialiser'],'All products':['Byose','Tous'],'Phones':['Telefoni','Téléphones'],'Computers':['Mudasobwa','Ordinateurs'],'Pods':['Utwumvirizo','Écouteurs'],'Tablets':['Tabuleti','Tablettes'],'Chargers':['Amasharija','Chargeurs'],'Speakers':['Indangururamajwi','Enceintes'],'Cart':['Igitebo','Panier'],'Shop now　↗':['Gura ubu ↗','Découvrir ↗'],'Wishlist':['Ibyo nkunda','Favoris'],'Add to cart':['Shyira mu gitebo','Ajouter au panier'],'Checkout':['Kwishyura','Commander'],'Your cart':['Igitebo cyawe','Votre panier'],'Featured':['Byatoranyijwe','Sélection'],'Any price':['Igiciro cyose','Tous les prix'],'Any condition':['Imiterere yose','Tous états'],'All phone brands':['Ubwoko bwose','Toutes marques'],'Headsets':['Ecouteurs','Casques'],'Wearables':['Amasaha','Montres'],'Cases & pochettes':['Ibifubiko','Coques'],'Screen protectors':['Ibirinda ecran','Protections'],'Stands':['Utwegamizo','Supports'],'Power banks':['Bateri zigendanwa','Batteries externes']}

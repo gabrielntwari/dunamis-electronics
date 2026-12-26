@@ -1,3 +1,4 @@
+import {isAdmin} from './auth.js'
 import baseProducts from './base.js'
 import {regions, stages, offer, reserved} from './shared.js'
 export async function shop(req,env){
@@ -8,7 +9,7 @@ if(req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('applicatio
 const raw=await req.text()
 if(raw.length>20000)return fail('Request too large')
 const {op,id,token,body:b={}}=JSON.parse(raw)
-const admin=env.STORE_KEY&&req.headers.get('Authorization')==='Bearer '+env.STORE_KEY
+const admin=isAdmin(req,env)
 const db=env.BUCKET, get=async k=>(await db.get(k))?.json(),put=(k,v)=>db.put(k,JSON.stringify(v))
 const who=typeof token==='string'&&/^[a-f0-9]{32}$/.test(token)?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).join('-'):null
 const record=await db.get('sales'),orders=await record?.json()||[],settings=await get('settings')||{fees:{},codes:{}}

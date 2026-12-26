@@ -236,3 +236,21 @@ test('included VAT splits the discounted total without increasing the amount due
  assert.match(rounded,/100,001</)
  assert.match(rounded,/18,000</)
 })
+
+test('only admins can remove a sale, restoring stock once and retaining an audit record',async()=>{
+ db.set('sales','[]')
+ db.set('catalog',JSON.stringify({0:{title:'Phone',stock:1,price:5000}}))
+ const id=randomUUID(),body={status:'Delivered',paid:true,total:5000}
+ const sale={op:'counter',body:{i:0,qty:1,cost:5000,sku:'',ref:id}}
+ assert.ok((await request('shop',sale,true)).ok)
+ const remove={op:'voidSale',id,body}
+ assert.equal((await request('shop',remove)).status,403)
+ assert.equal((await request('shop',{...remove,body:{...body,total:1}},true)).status,400)
+ assert.ok((await request('shop',remove,true)).ok)
+ assert.equal((await request('shop',remove,true)).status,400)
+ assert.equal((await request('shop',{...remove,op:'status'},true)).status,400)
+ await request('shop',sale,true)
+ assert.deepEqual((await (await request('shop',{op:'inventory'},true)).json()).orders,[])
+ assert.equal((await (await request('shop',{op:'public'})).json()).held['0:']||0,0)
+ assert.equal(JSON.parse(db.get('sales'))[0].voided.paid,true)
+})

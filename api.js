@@ -55,7 +55,7 @@ if(op==='public'){
  const bestSellers=[...sales.keys()].sort((a,b)=>sales.get(b)-sales.get(a))
  return reply({bestSellers,fees:settings.fees,held:reserved(orders),reviews:orders.flatMap(o=>Object.entries(o.reviews||{}).map(([i,r])=>({i,...r})))})
 }
-if(op==='mine'&&who)return reply({orders:orders.filter(o=>o.owner===who),profile:await get('profile/'+who)||{}})
+if(op==='mine'&&who)return reply({orders:orders.filter(o=>o.owner===who).map(({voided,...order})=>order),profile:await get('profile/'+who)||{}})
 if(['register','signin'].includes(op)&&who){
  const email=String(b.email).trim().toLowerCase()
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>200||!/^([\da-f]{64})$/.test(b.secret))return fail('Check your email and password.')
@@ -88,7 +88,7 @@ if(admin&&['purchase','inventory','productState','banner'].includes(op)){
  const states=items._states||{}
  if(op==='inventory'){
   const {_receipts,_states,_banner,...productsById}=items
-  return reply({ledger,orders,settings,banner:_banner,products:baseProducts,expenses:await get('expenses')||[],states,productsById,version:record?.etag||'empty'})
+  return reply({ledger,orders:orders.filter(o=>!o.voided),settings,banner:_banner,products:baseProducts,expenses:await get('expenses')||[],states,productsById,version:record?.etag||'empty'})
  }
  if(op==='banner'){
   const {slides,auto,version}=b
@@ -158,7 +158,7 @@ if(op==='expense'&&admin){
  entries.unshift({amount,label,ref,date:new Date().toISOString()})
  return await db.put('expenses',JSON.stringify(entries),{onlyIf:current?{etagMatches:current.etag}:{etagDoesNotMatch:'*'}})?reply({}):fail('Expenses changed. Retry.')
 }
-if(op==='manage'&&admin)return reply({orders,settings})
+if(op==='manage'&&admin)return reply({orders:orders.filter(o=>!o.voided),settings})
 if(op==='settings'&&admin){
  for(let f of Object.values(b.fees))if(!Number.isSafeInteger(f)||f<0)return fail('Check fees')
  for(let n of Object.values(b.codes))if(!Number.isInteger(n)||n<1||n>100)return fail('Discount must be 1–100%')
@@ -188,9 +188,19 @@ if(op==='counter'&&(admin||cashier)){
  orders.unshift({id:ref,date:new Date().toISOString(),name:'Walk-in sale',cashier:cashier?.name,phone:'',region:'Pickup',status:'Delivered',paid:true,total,subtotal:total,fee:0,discount:0,lines})
  return await save()?reply({}):conflict()
 }
+if(op==='voidSale'){
+ if(!admin)return reply({error:'Access denied'},403)
+ const o=orders.find(o=>o.id===id)
+ if(!o||o.voided||o.status!==b.status||o.paid!==b.paid||o.total!==b.total)return conflict()
+ // Keep the original payment state for audit and the ID to prevent duplicate retries.
+ o.voided={at:new Date().toISOString(),status:o.status,paid:o.paid}
+ o.status='Cancelled'
+ o.paid=false
+ return await save()?reply({}):conflict()
+}
 if(op==='status'&&admin){
  const o=orders.find(o=>o.id===id)
- if(!o||!stages.includes(b.status))return fail('Invalid order')
+ if(!o||o.voided||!stages.includes(b.status))return fail('Invalid order')
  if(['Pending','Cancelled'].includes(o.status)&&!['Pending','Cancelled'].includes(b.status)&&!enough(o.lines,orders.filter(x=>x!==o)))return fail('Insufficient stock or variant changed')
  if(b.fee!==undefined&&b.fee!==''){
  const fee=Number(b.fee)

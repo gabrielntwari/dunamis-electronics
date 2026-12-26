@@ -6,10 +6,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --local",
-    "deploy": "wrangler deploy",
+    "dev": "wrangler pages dev public --r2 BUCKET",
+    "deploy": "wrangler pages deploy public --project-name dunamis --branch main",
     "test": "node --test",
-    "check": "wrangler deploy --dry-run",
+    "check": "wrangler pages functions build functions --outfile dist/pages.js",
     "storage": "wrangler r2 bucket create dunamis-electronics-store"
   },
   "private": true

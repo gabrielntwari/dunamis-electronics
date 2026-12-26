@@ -6,17 +6,19 @@ Rwandan electronics storefront, RWF checkout and manual MTN MoMo confirmation. T
 
 Use Node.js 24 and npm. Run `npm ci`, `npm test`, and `npm run check`. Create an ignored `.dev.vars` with a random local STORE_KEY. Run `npm run dev` to use local R2 simulation. Never copy production credentials into source files.
 
-## Deploy from GitHub
+## Cloudflare Pages
 
-1. Enable R2 in the destination Cloudflare account. Review pricing and confirm the Worker name and bucket in wrangler.jsonc are available for this store.
-2. In GitHub Settings → Secrets and variables → Actions, set CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN and STORE_KEY as secrets. Use a random, unique admin key. Scope the token to the target account with Workers Scripts Edit and Workers R2 Storage Edit, plus account read access if required. Restrict production environment deployments to trusted main branch commits.
-3. For an existing store complete the private migration below **before opening the new checkout**. For a new store the deployment workflow creates an empty private bucket if needed.
-4. In Actions run **Verify and deploy Dunamis** on main. Tests run on every main push. Set the repository variable AUTO_DEPLOY to true only when automatic releases are desired. Alternatively use `npx wrangler login`, `npm run storage` once, and `npm run deploy`, then `npx wrangler secret put STORE_KEY` before use.
-5. Check the workers.dev address, a product link, the admin dashboard, stock and account history. Add a custom domain in Workers settings when ready.
+Target address **https://dunamis.pages.dev** subject to availability. Connect this repository through Workers & Pages → Create application → Pages → Import an existing Git repository.
+
+- Project name **dunamis**, production branch **main**, framework **None**.
+- Use the repository root, output directory **public**, build command **npm test**, and NODE_VERSION **24**.
+- Enable R2 and create the private bucket **dunamis-electronics-store** before deploying. Production uses the BUCKET binding in wrangler.jsonc. Disable preview deployments unless you supply separate test storage. Never share production secrets with previews.
+- Set **STORE_KEY** as an encrypted production secret in Pages settings, then redeploy. Do not place it in Git. GitHub Actions only runs verification. Cloudflare Pages handles production releases directly from GitHub.
+- Confirm the assigned URL, /product/0, /catalog, admin login and account history. Pages serves product paths using its SPA fallback and invokes functions only for /shop, /catalog and /orders.
 
 ## Storage and transfer
 
-Workers Assets serves public/ including the logo, storefront and WebP photos. worker.js serves product URLs, catalog and admin routes. api.js handles the checkout and customer API. shared.js handles pricing and stock. Keep base.json aligned with the client catalog and preserve product indices.
+Cloudflare Pages serves public/ including the logo, storefront and WebP photos. worker.js serves catalog and admin routes. api.js handles the checkout and customer API. shared.js handles pricing and stock. Keep base.json aligned with the client catalog and preserve product indices.
 
 The BUCKET binding holds private R2 objects for catalog overrides, manual orders, settings, sales with reviews, and profile records. Keep bucket public access disabled. GitHub contains no live customer database. The migration tools require authorized access to both environments.
 

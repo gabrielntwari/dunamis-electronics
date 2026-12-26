@@ -1,4 +1,4 @@
-name: Verify Dunamis Pages
+name: Verify Dunamis Worker and Pages
 on:
   push:
     branches: [main]

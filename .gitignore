@@ -8,3 +8,6 @@ backups/
 *.private.json
 dist/
 .DS_Store
+
+pages/*
+!pages/wrangler.jsonc
